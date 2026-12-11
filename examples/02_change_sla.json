@@ -1,0 +1,50 @@
+{
+  "proposal_no": "SOPP-2026-002",
+  "template_id": "TPL-DEMO-001",
+  "base_version_no": "v3",
+  "title": "把房源锁定确认的时限从 8 小时压到 2 小时",
+  "problem_statement": "房源锁定后要等 8 小时才自动释放，热门房源在等待期内无人能订，实测日均浪费 3.5 个房态小时。",
+  "evidence": [
+    {
+      "metric": "锁定等待时长（小时）",
+      "value": 8,
+      "period": "2026-02",
+      "source": "示例房态系统日志"
+    },
+    {
+      "metric": "日均可释放房源数",
+      "value": 3.5,
+      "period": "2026-02",
+      "source": "示例房态系统日报"
+    }
+  ],
+  "change_type": "change_sla",
+  "change_detail": [
+    {
+      "step_no": "S02",
+      "before": {
+        "text": "锁定后 8 小时内确认",
+        "sla_hours": 8,
+        "owner_role": "sales"
+      },
+      "after": {
+        "text": "锁定后 2 小时内确认",
+        "sla_hours": 2,
+        "owner_role": "sales"
+      }
+    }
+  ],
+  "expected_impact": {
+    "metric": "房源周转率",
+    "current": 0.61,
+    "target": 0.78,
+    "observe_period": "6 周"
+  },
+  "risk_and_mitigation": "时限缩短可能让业务员来不及确认；缓解办法是超时前 30 分钟自动提醒，并允许一次续期。",
+  "affected_site_ids": [
+    "SITE-DEMO-01"
+  ],
+  "proposer_role": "sales_lead",
+  "priority": "P1",
+  "linked_review_no": "REV-2026-012"
+}

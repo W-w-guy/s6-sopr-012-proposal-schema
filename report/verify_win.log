@@ -1,0 +1,69 @@
+# verify @ win (rc=0)
+------------------------------------------------------------------------------
+【交付物存在性】工单【交付物】6 项逐项点名（空壳也要判红）
+------------------------------------------------------------------------------
+[PASS] [交付物] JSON Schema 文件（proposal.schema.json） 存在=True 字节=11300（阈值 2000）
+[PASS] [交付物] Markdown 填写模板（template_proposal.md） 存在=True 字节=5766（阈值 1500）
+[PASS] [交付物] 校验脚本 validate_proposal.py（validate_proposal.py） 存在=True 字节=3259（阈值 1000）
+[PASS] [交付物] 字段对照表（docs/field_mapping.md） 存在=True 字节=2787（阈值 1500）
+[PASS] [交付物] 3 个虚构示例 JSON 齐全（逐名点名） 实测 ['01_add_step.json', '02_change_sla.json', '03_change_owner_role.json'] ｜ 期望 ['01_add_step.json', '02_change_sla.json', '03_change_owner_role.json']
+[PASS] [交付物] 5 个错误样例齐全（逐名点名） 实测 5 个 ['01_missing_field.json', '02_bad_enum.json', '03_bad_pattern.json', '04_title_too_short.json', '05_type_mismatch.json'] ｜ 期望 5 个 ['01_missing_field.json', '02_bad_enum.json', '03_bad_pattern.json', '04_title_too_short.json', '05_type_mismatch.json']
+
+------------------------------------------------------------------------------
+【AC1】3 个示例通过校验；5 个错误样例报出对应字段错误
+------------------------------------------------------------------------------
+[PASS] [AC1] proposal.schema.json 是合法 JSON 且声明 draft 2020-12 $schema = https://json-schema.org/draft/2020-12/schema
+[PASS] [AC1] 路径① 校验器：3 个示例逐个 0 字段错误 逐个实测错误数 {'01_add_step.json': 0, '02_change_sla.json': 0, '03_change_owner_role.json': 0}（须全为 0）
+[PASS] [AC1] 路径② 官方 jsonschema 库：3 个示例逐个通过 逐个实测 jsonschema 错误数 {'01_add_step.json': 0, '02_change_sla.json': 0, '03_change_owner_role.json': 0}（须全为 0）
+[PASS] [AC1] 反证-删掉必填字段后两条路径都必须变红（不是恒通过） 校验器报 1 处 ｜ jsonschema 报 1 处（两边都须 ≥1）
+[PASS] [AC1] 期望错误表覆盖全部 5 个错误样例 期望表键 ['01_missing_field.json', '02_bad_enum.json', '03_bad_pattern.json', '04_title_too_short.json', '05_type_mismatch.json']
+[PASS] [AC1] 错误样例 01_missing_field.json 报出 /risk_and_mitigation E_REQUIRED（逐样例点名，且只坏一处） 实测 1 处错误 [('/risk_and_mitigation', 'E_REQUIRED')] ｜ 期望恰 1 处 /risk_and_mitigation/E_REQUIRED
+[PASS] [AC1] 错误样例 02_bad_enum.json 报出 /change_type E_ENUM（逐样例点名，且只坏一处） 实测 1 处错误 [('/change_type', 'E_ENUM')] ｜ 期望恰 1 处 /change_type/E_ENUM
+[PASS] [AC1] 错误样例 03_bad_pattern.json 报出 /proposal_no E_PATTERN（逐样例点名，且只坏一处） 实测 1 处错误 [('/proposal_no', 'E_PATTERN')] ｜ 期望恰 1 处 /proposal_no/E_PATTERN
+[PASS] [AC1] 错误样例 04_title_too_short.json 报出 /title E_LEN（逐样例点名，且只坏一处） 实测 1 处错误 [('/title', 'E_LEN')] ｜ 期望恰 1 处 /title/E_LEN
+[PASS] [AC1] 错误样例 05_type_mismatch.json 报出 /change_detail/0/before E_CROSS（逐样例点名，且只坏一处） 实测 1 处错误 [('/change_detail/0/before', 'E_CROSS')] ｜ 期望恰 1 处 /change_detail/0/before/E_CROSS
+[PASS] [AC1] 5 个错误样例在 jsonschema 下也全部失败（两条路径结论一致） 逐个 jsonschema 错误数 {'01_missing_field.json': 1, '02_bad_enum.json': 1, '03_bad_pattern.json': 1, '04_title_too_short.json': 1, '05_type_mismatch.json': 1}（须每个 ≥1）
+[PASS] [AC1] 两条独立路径（自研校验器 / 官方 jsonschema）结论完全一致 示例：校验器 {'01_add_step.json': 0, '02_change_sla.json': 0, '03_change_owner_role.json': 0} ｜ 库 {'01_add_step.json': 0, '02_change_sla.json': 0, '03_change_owner_role.json': 0}；错误样例：库 {'01_missing_field.json': 1, '02_bad_enum.json': 1, '03_bad_pattern.json': 1, '04_title_too_short.json': 1, '05_type_mismatch.json': 1}
+[PASS] [AC1] 反证-校验器若恒放行则错误样例断言必失效（本次实测见变异 M1） 由 tools/mutate.py 的 M1 独立验证：改坏后 5 个错误样例全部漏报
+[PASS] [AC1] 脚本实跑：3 个示例逐个退出码 0（脚本这一层，不是只测函数） 退出码=0 ｜ [PASS] 行数=3 ｜ 摘要=[SUMMARY] 文件 3 ｜ 通过 3 ｜ 字段错误 0 ｜ 读取失败 0
+[PASS] [AC1] 脚本实跑：5 个错误样例逐个在 stdout 里报出「文件名 + 指针 + 错误码」 退出码=1 ｜ 逐样例命中 {'01_missing_field.json': True, '02_bad_enum.json': True, '03_bad_pattern.json': True, '04_title_too_short.json': True, '05_type_mismatch.json': True} ｜ 摘要=[SUMMARY] 文件 5 ｜ 通过 0 ｜ 字段错误 5 ｜ 读取失败 0
+[PASS] [AC1] 反证-脚本遇到读不到的文件必须退出码 2（不静默通过） 退出码=2（须为 2）｜ 输出=[SUMMARY] 文件 1 ｜ 通过 0 ｜ 字段错误 0 ｜ 读取失败 1
+[PASS] [AC1] 反证-脚本遇到坏 JSON 必须退出码 2 并报出行号列号 退出码=2 ｜ 输出=[SUMMARY] 文件 1 ｜ 通过 0 ｜ 字段错误 0 ｜ 读取失败 1
+[PASS] [AC1] 口径边界反证：problem_statement 只有 9 字 必须报 /problem_statement E_LEN（只有这条规则能拦住） 实测 1 处错误 [('/problem_statement', 'E_LEN')]
+[PASS] [AC1] 口径边界反证：risk_and_mitigation 只有 9 字 必须报 /risk_and_mitigation E_LEN（只有这条规则能拦住） 实测 1 处错误 [('/risk_and_mitigation', 'E_LEN')]
+[PASS] [AC1] 口径边界反证：affected_site_ids 为空数组 必须报 /affected_site_ids E_MINITEMS（只有这条规则能拦住） 实测 1 处错误 [('/affected_site_ids', 'E_MINITEMS')]
+[PASS] [AC1] 口径边界反证：P1 但 linked_review_no 为 null 必须报 /linked_review_no E_CROSS（只有这条规则能拦住） 实测 1 处错误 [('/linked_review_no', 'E_CROSS')]
+[PASS] [AC1] 口径边界反证：title 61 字（超上限） 必须报 /title E_LEN（只有这条规则能拦住） 实测 1 处错误 [('/title', 'E_LEN')]
+[PASS] [AC1] 口径边界反证：evidence 缺 source 子字段 必须报 /evidence/0/source E_ITEM_KEY（只有这条规则能拦住） 实测 1 处错误 [('/evidence/0/source', 'E_ITEM_KEY')]
+[PASS] [AC1] 口径边界反证：expected_impact 缺 observe_period 必须报 /expected_impact/observe_period E_ITEM_KEY（只有这条规则能拦住） 实测 1 处错误 [('/expected_impact/observe_period', 'E_ITEM_KEY')]
+[PASS] [AC1] 7 条口径边界反证全部命中（逐条点名，不是抽样） 逐条实测 [('problem_statement 只有 9 字', True), ('risk_and_mitigation 只有 9 字', True), ('affected_site_ids 为空数组', True), ('P1 但 linked_review_no 为 null', True), ('title 61 字（超上限）', True), ('evidence 缺 source 子字段', True), ('expected_impact 缺 observe_period', True)]
+
+------------------------------------------------------------------------------
+【AC2】change_type 正好 8 个值；P1/P2/P3 各有书面判定标准
+------------------------------------------------------------------------------
+[PASS] [AC2] change_type 在 engine 里正好 8 个值（逐值点名，不多不少） engine 实测 8 个 ['add_step', 'remove_step', 'modify_step', 'reorder_steps', 'change_sla', 'change_owner_role', 'change_form_field', 'other']
+[PASS] [AC2] change_type 在 JSON Schema enum 里正好 8 个值且与 engine 集合相等 Schema enum 8 个 ['add_step', 'remove_step', 'modify_step', 'reorder_steps', 'change_sla', 'change_owner_role', 'change_form_field', 'other']
+[PASS] [AC2] change_type 在 Markdown 模板里也正好 8 个值（第三个来源） 模板里出现 8 个 ['add_step', 'change_form_field', 'change_owner_role', 'change_sla', 'modify_step', 'other', 'remove_step', 'reorder_steps']
+[PASS] [AC2] 三处来源两两相等（engine == Schema == 模板） engine 8 / Schema 8 / 模板 8
+[PASS] [AC2] P1 有书面判定标准（判据 ≥2 条 + 时限 + 是否需关联复盘） 判据 3 条 ｜ 时限 24 小时 ｜ 需关联复盘=True ｜ 模板中逐条出现=True
+[PASS] [AC2] P2 有书面判定标准（判据 ≥2 条 + 时限 + 是否需关联复盘） 判据 3 条 ｜ 时限 72 小时 ｜ 需关联复盘=True ｜ 模板中逐条出现=True
+[PASS] [AC2] P3 有书面判定标准（判据 ≥2 条 + 时限 + 是否需关联复盘） 判据 2 条 ｜ 时限 168 小时 ｜ 需关联复盘=False ｜ 模板中逐条出现=True
+[PASS] [AC2] 三档判定标准互不相同（不能一份文案套三档） 三档判据集合去重后 3 份（须为 3）
+[PASS] [AC2] 三档时限严格递增（P1 < P2 < P3） 实测 24 / 72 / 168 小时
+[PASS] [AC2] 反证-P1/P2 要求关联复盘、P3 不要求（三档的边界差异真实存在） P1=True P2=True P3=False（须 True/True/False）
+
+------------------------------------------------------------------------------
+【AC3】Markdown 模板与 JSON Schema 字段一一对应，附对照表
+------------------------------------------------------------------------------
+[PASS] [AC3] Schema properties 字段数与顺序 == 14 个期望字段 Schema 实测 14 个 ['proposal_no', 'template_id', 'base_version_no', 'title', 'problem_statement', 'evidence', 'change_type', 'change_detail', 'expected_impact', 'risk_and_mitigation', 'affected_site_ids', 'proposer_role', 'priority', 'linked_review_no']
+[PASS] [AC3] Schema required 数组 == 14 个字段（全部必填） required 实测 14 个
+[PASS] [AC3] 字段对照表逐行列出 14 个字段且顺序与 Schema 相同 对照表实测 14 行 ['proposal_no', 'template_id', 'base_version_no', 'title', 'problem_statement', 'evidence', 'change_type', 'change_detail', 'expected_impact', 'risk_and_mitigation', 'affected_site_ids', 'proposer_role', 'priority', 'linked_review_no']
+[PASS] [AC3] 模板与 Schema 字段双向包含（各有、各无遗漏） 模板缺 无 ｜ Schema 多 无 ｜ 双向共 14 个字段
+[PASS] [AC3] 模板小节序号 1..14 与字段顺序一一对齐 模板实测 14 个小节，序号 ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14']
+[PASS] [AC3] 对照表每行都填了 Schema 约束与错误码（无空格子） 空单元格所在字段 无
+[PASS] [AC3] 反证-把模板里一个字段名改掉，双向包含必然变红（不是恒绿） 改坏后 Schema 侧缺 ['proposal_no']（须恰为 ['proposal_no']）
+[PASS] [AC3] 子字段（evidence 4 项 + expected_impact 4 项）在模板里逐项出现 模板里缺少子字段 无
+[PASS] [AC3] 已如实声明表达力边界：before==after 只被校验器拦、Schema 表达不了 校验器报 1 处 E_CROSS ｜ Schema 报 0 处（须为 0，证明边界真实存在）
+[PASS] [AC3] 该边界已写进字段对照表（不是只在代码里） 对照表含「表达力边界」小节=True ｜ 提到 modify_step=True
+
+SUMMARY 51/51 PASS

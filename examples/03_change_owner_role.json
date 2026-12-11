@@ -1,0 +1,42 @@
+{
+  "proposal_no": "SOPP-2026-003",
+  "template_id": "TPL-DEMO-001",
+  "base_version_no": "v3",
+  "title": "合同复核的负责角色从业务员改为合同专员",
+  "problem_statement": "合同条款复核由业务员自己做，既当运动员又当裁判，去年有 2 单付款条款与约定不一致。",
+  "evidence": [
+    {
+      "metric": "条款不一致单数",
+      "value": 2,
+      "period": "2025 全年",
+      "source": "示例合同归档台账"
+    }
+  ],
+  "change_type": "change_owner_role",
+  "change_detail": [
+    {
+      "step_no": "S07",
+      "before": {
+        "text": "业务员自行复核合同条款",
+        "owner_role": "sales"
+      },
+      "after": {
+        "text": "提交合同专员复核条款",
+        "owner_role": "contract_specialist"
+      }
+    }
+  ],
+  "expected_impact": {
+    "metric": "条款不一致单数",
+    "current": 2,
+    "target": 0,
+    "observe_period": "3 个月"
+  },
+  "risk_and_mitigation": "合同专员人手不足可能积压；缓解办法是只复核金额超过 10 万的合同，其余仍走抽查。",
+  "affected_site_ids": [
+    "SITE-DEMO-01"
+  ],
+  "proposer_role": "sales_lead",
+  "priority": "P2",
+  "linked_review_no": "REV-2026-013"
+}

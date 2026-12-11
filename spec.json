@@ -1,0 +1,51 @@
+{
+ "pid": 3139,
+ "code": "S6-SOPR-012",
+ "title": "会员空间平台 · SOP 改进提案格式规范与 JSON Schema",
+ "price": 11400,
+ "reference": 12000,
+ "acs": [
+  {
+   "n": 1,
+   "text": "3 个示例 JSON 均通过 Schema 校验；5 个故意写错的样例，脚本都能报出对应字段错误",
+   "prefixes": [
+    "[PASS] [AC1] 路径① 校验器",
+    "[PASS] [AC1] 路径② 官方 jsonschema",
+    "[PASS] [AC1] 脚本实跑：3 个示例",
+    "[PASS] [AC1] 脚本实跑：5 个错误样例"
+   ],
+   "cmd": "cd s6-sopr-012-proposal-schema && python validate_proposal.py examples/01_add_step.json examples/02_change_sla.json examples/03_change_owner_role.json && python validate_proposal.py examples/invalid"
+  },
+  {
+   "n": 2,
+   "text": "change_type 枚举正好 8 个值；P1 / P2 / P3 各有书面判定标准",
+   "prefixes": [
+    "[PASS] [AC2] change_type 在 engine",
+    "[PASS] [AC2] change_type 在 JSON Schema",
+    "[PASS] [AC2] change_type 在 Markdown",
+    "[PASS] [AC2] P1 有书面判定标准"
+   ],
+   "cmd": "cd s6-sopr-012-proposal-schema && python tools/verify.py 2>&1 | grep \"\\[AC2\\]\""
+  },
+  {
+   "n": 3,
+   "text": "Markdown 模板与 JSON Schema 字段一一对应，附对照表",
+   "prefixes": [
+    "[PASS] [AC3] Schema properties",
+    "[PASS] [AC3] 字段对照表逐行",
+    "[PASS] [AC3] 模板与 Schema 字段双向包含"
+   ],
+   "cmd": "cd s6-sopr-012-proposal-schema && python tools/verify.py 2>&1 | grep \"\\[AC3\\]\""
+  }
+ ],
+ "deliverables": [
+  "proposal.schema.json",
+  "template_proposal.md",
+  "validate_proposal.py",
+  "examples/01_add_step.json",
+  "examples/02_change_sla.json",
+  "examples/03_change_owner_role.json",
+  "examples/invalid/（5 个错误样例）",
+  "docs/field_mapping.md"
+ ]
+}

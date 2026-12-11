@@ -1,0 +1,27 @@
+{
+  "01_missing_field.json": {
+    "pointer": "/risk_and_mitigation",
+    "code": "E_REQUIRED",
+    "why": "删掉必填字段 risk_and_mitigation"
+  },
+  "02_bad_enum.json": {
+    "pointer": "/change_type",
+    "code": "E_ENUM",
+    "why": "change_type 写成 add_steps（正确是 add_step）"
+  },
+  "03_bad_pattern.json": {
+    "pointer": "/proposal_no",
+    "code": "E_PATTERN",
+    "why": "proposal_no 写成 SOPP-26-1（正确形如 SOPP-2026-001）"
+  },
+  "04_title_too_short.json": {
+    "pointer": "/title",
+    "code": "E_LEN",
+    "why": "title 只有 3 字（要求 10-60 字）"
+  },
+  "05_type_mismatch.json": {
+    "pointer": "/change_detail/0/before",
+    "code": "E_CROSS",
+    "why": "change_type=add_step 却填了 before"
+  }
+}

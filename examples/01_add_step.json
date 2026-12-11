@@ -1,0 +1,40 @@
+{
+  "proposal_no": "SOPP-2026-001",
+  "template_id": "TPL-DEMO-001",
+  "base_version_no": "v3",
+  "title": "把报价复核卡在提交前，避免超权限折扣流出",
+  "problem_statement": "当前报价单在提交前没有复核环节，业务员可直接按超权限折扣成交，复核只能事后补。",
+  "evidence": [
+    {
+      "metric": "超权限折扣单占比",
+      "value": 0.18,
+      "period": "2026-02",
+      "source": "示例报价系统月度导出"
+    }
+  ],
+  "change_type": "add_step",
+  "change_detail": [
+    {
+      "step_no": "S05",
+      "before": null,
+      "after": {
+        "text": "提交前由销售主管复核折扣权限",
+        "sla_hours": 4,
+        "owner_role": "sales_lead"
+      }
+    }
+  ],
+  "expected_impact": {
+    "metric": "超权限折扣单占比",
+    "current": 0.18,
+    "target": 0.05,
+    "observe_period": "4 周"
+  },
+  "risk_and_mitigation": "复核节点可能拖慢成交；缓解办法是只在折扣率超出权限时才触发，且时限 4 小时。",
+  "affected_site_ids": [
+    "SITE-DEMO-01"
+  ],
+  "proposer_role": "sales_lead",
+  "priority": "P2",
+  "linked_review_no": "REV-2026-011"
+}
