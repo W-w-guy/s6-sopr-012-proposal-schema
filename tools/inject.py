@@ -20,26 +20,25 @@ IGNORE = shutil.ignore_patterns("__pycache__", "*.zip", "report", ".pytest_cache
 # (编号, 说明, 相对路径, 方式, 参数)
 #   d=删除  z=截断到 N 字节  r=文本替换（"旧|||新"，旧必须是文件里的完整片段）
 INJECTIONS = [
-    ("I01", "删除 JSON Schema 文件", "proposal.schema.json", "d", ""),
-    ("I02", "删除 Markdown 填写模板", "template_proposal.md", "d", ""),
-    ("I03", "删除 docs/field_mapping.md 字段对照表", "docs/field_mapping.md", "d", ""),
-    ("I04", "删除一个虚构示例（减到 2 个）", "examples/02_change_sla.json", "d", ""),
-    ("I05", "删除一个错误样例（减到 4 个）", "examples/invalid/03_bad_pattern.json", "d", ""),
-    ("I06", "把模板截成 200 字节（名字在但打不开）", "template_proposal.md", "z", "200"),
-    ("I07", "Schema 的 change_type 枚举少一个值（8→7）", "proposal.schema.json", "r",
-     '"change_form_field",\n        "other"|||"other"'),
-    ("I08", "模板里把一个字段名改掉（proposal_no→proposal_num）", "template_proposal.md", "r",
-     "`proposal_no` — 提案编号|||`proposal_num` — 提案编号"),
-    ("I09", "把错误样例 04 的 title 改成合法值（样例不再报错）",
-     "examples/invalid/04_title_too_short.json", "r",
-     '"title": "太短了"|||"title": "这是一个长度完全合法的标题文本"'),
-    ("I10", "校验器里去掉 title 上界（61 字也放行）", "pkg/validator.py", "r",
-     "E.TITLE_MIN <= len(ti) <= E.TITLE_MAX|||E.TITLE_MIN <= len(ti)"),
-    ("I11", "让 validate_proposal.py 恒返回 0（CLI 失明，函数仍然对）", "validate_proposal.py", "r",
-     "    worst, report = 0, {}|||    return 0  # 注入：CLI 恒成功\n    worst, report = 0, {}"),
-    ("I12", "让 jsonschema 路径恒返回空错误（第二条路径失明）", "pkg/checks.py", "r",
-     "    v = jsonschema.Draft202012Validator(schema)\n    return sorted(v.iter_errors(doc), key=lambda e: list(e.absolute_path))"
-     "|||    return []  # 注入：第二条路径恒报通过"),
+    ("I01", "proposal.schema.json", "", "__DEL__"),
+    ("I02", "template_proposal.md", "", "__DEL__"),
+    ("I03", "docs/field_mapping.md", "", "__DEL__"),
+    ("I04", "examples/02_change_sla.json", "", "__DEL__"),
+    ("I05", "examples/invalid/03_bad_pattern.json", "", "__DEL__"),
+    ("I06", "template_proposal.md", "", "__TRUNC__:200"),
+    ("I07", "proposal.schema.json",
+     '"change_form_field",\n        "other"', '"other"'),
+    ("I08", "template_proposal.md",
+     "`proposal_no` — 提案编号", "`proposal_num` — 提案编号"),
+    ("I09", "examples/invalid/04_title_too_short.json",
+     '"title": "太短了"', '"title": "这是一个长度完全合法的标题文本"'),
+    ("I10", "pkg/validator.py",
+     "E.TITLE_MIN <= len(ti) <= E.TITLE_MAX", "E.TITLE_MIN <= len(ti)"),
+    ("I11", "validate_proposal.py",
+     "    worst, report = 0, {}", "    return 0  # 注入：CLI 恒成功"),
+    ("I12", "pkg/checks.py",
+     "    v = jsonschema.Draft202012Validator(schema)\n    return sorted(v.iter_errors(doc), key=lambda e: list(e.absolute_path))",
+     "    return []  # 注入：第二条路径恒报通过"),
 ]
 
 
@@ -77,48 +76,47 @@ def main():
         return 1
 
     caught = missed = invalid = 0
-    for iid, desc, rel, how, arg in INJECTIONS:
+    for iid, rel, old, new in INJECTIONS:
         d = tempfile.mkdtemp(prefix="inj1_")
         cand = os.path.join(d, "c")
         shutil.copytree(root, cand, ignore=IGNORE)
         fp = os.path.join(cand, rel.replace("/", os.sep))
         changed = False
-        if how == "d":
+        if old == "" and new == "__DEL__":
             if os.path.exists(fp):
                 os.remove(fp)
                 changed = True
-        elif how == "z":
+        elif old == "" and new.startswith("__TRUNC__:"):
+            n = int(new.split(":")[1])
             if os.path.exists(fp):
-                raw = open(fp, "rb").read()[:int(arg)]
+                raw = open(fp, "rb").read()[:n]
                 open(fp, "wb").write(raw)
-                changed = len(raw) == int(arg)
-        elif how == "r":
-            old, new = arg.split("|||")
-            if os.path.exists(fp):
-                src = open(fp, encoding="utf-8").read()
-                if old in src:
-                    open(fp, "w", encoding="utf-8", newline="\n").write(src.replace(old, new, 1))
-                    changed = open(fp, encoding="utf-8").read() != src
+                changed = len(raw) == n
+        elif os.path.exists(fp):
+            src = open(fp, encoding="utf-8").read()
+            if old in src:
+                open(fp, "w", encoding="utf-8", newline="\n").write(src.replace(old, new, 1))
+                changed = open(fp, encoding="utf-8").read() != src
         if not changed:
-            print("[INVALID] %s 注入没生效：%s" % (iid, desc))
+            print("[INVALID] %s 注入没生效：%s" % (iid, rel))
             invalid += 1
             continue
         rc2, fails2, tail2 = _run(cand)
         if rc2 != 0 and fails2:
-            print("[CAUGHT] %s %s -> 测试正确地变红了：%s" % (iid, desc, fails2[0][:120]))
+            print("[CAUGHT] %s %s -> 测试正确地变红了：%s" % (iid, rel, fails2[0][:110]))
             caught += 1
         elif rc2 != 0:
-            print("[WEAK] %s %s 非零退出但无用例级 FAIL：%s" % (iid, desc, tail2))
+            print("[WEAK] %s %s 非零退出但无用例级 FAIL：%s" % (iid, rel, tail2))
             missed += 1
         else:
-            print("[MISSED] %s %s 注入后仍然全绿：%s" % (iid, desc, tail2))
+            print("[MISSED] %s %s 注入后仍然全绿：%s" % (iid, rel, tail2))
             missed += 1
 
     after = _sha(root)
     diff = [k for k in set(before) | set(after) if before.get(k) != after.get(k)]
     print("[%s] 交付树只读校验（注入全程不得改动交付树）差异=%d %s"
           % ("OK" if not diff else "FAIL", len(diff), diff[:5]))
-    print("INJECT SUMMARY  抓到 %d/%d，未抓 %d，注入失效 %d"
+    print("INJECT SUMMARY  抓到 %d/%d，未抓 %d，失效 %d"
           % (caught, len(INJECTIONS), missed, invalid))
     return 0 if (missed == 0 and invalid == 0 and not diff) else 1
 

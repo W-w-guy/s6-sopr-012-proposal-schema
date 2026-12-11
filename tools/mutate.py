@@ -18,48 +18,48 @@ import tempfile
 MUTATIONS = [
     ("M01", "pkg/validator.py",
      'def validate(doc):\n    errs = []',
-     'def validate(doc):\n    return []  # 变异：恒放行\n    errs = []', True),
+     'def validate(doc):\n    return []  # 变异：恒放行\n    errs = []'),
     ("M02", "pkg/engine.py",
      '    ("other", "其他（需说明）", "必须给出 description，长度 >= 10 字"),',
-     '    # 变异：删掉 other，只剩 7 个值', True),
+     '    # 变异：删掉 other，只剩 7 个值'),
     ("M03", "pkg/engine.py",
      '           "criteria": ["仅涉及表述、表单提示或界面细节，不改变结论与责任归属",\n'
      '                        "不满足 P1、P2 的任一条件"],',
      '           "criteria": ["触及合规、数据安全或对外承诺（含合同条款）",\n'
      '                        "同一问题在连续 2 个复盘周期仍未闭合",\n'
-     '                        "已造成客户可见的交付延误或金额差异"],', True),
+     '                        "已造成客户可见的交付延误或金额差异"],'),
     ("M04", "pkg/engine.py",
      'TITLE_MIN, TITLE_MAX = 10, 60',
-     'TITLE_MIN, TITLE_MAX = 0, 60', True),
+     'TITLE_MIN, TITLE_MAX = 0, 60'),
     ("M05", "pkg/engine.py",
      '           "sla_hours": 24, "need_linked_review": True},',
-     '           "sla_hours": 24, "need_linked_review": False},', True),
+     '           "sla_hours": 24, "need_linked_review": False},'),
     ("M06", "pkg/engine.py",
      'TEXT_MIN = 10',
-     'TEXT_MIN = 0', True),
+     'TEXT_MIN = 0'),
     ("M07", "pkg/validator.py",
      '            if ct == "add_step":\n'
      '                if b not in (None, ""):\n'
      '                    err(base + "/before", "E_CROSS", "add_step 的 before 必须为空")',
      '            if ct == "add_step":\n'
-     '                pass  # 变异：不再检查 add_step 的 before 必须为空', True),
+     '                pass  # 变异：不再检查 add_step 的 before 必须为空'),
     ("M08", "pkg/engine.py",
      '           "sla_hours": 168, "need_linked_review": False},',
-     '           "sla_hours": 12, "need_linked_review": False},', True),
+     '           "sla_hours": 12, "need_linked_review": False},'),
     ("M09", "pkg/validator.py",
      '        if len(sites) < 1:\n'
      '            err("/affected_site_ids", "E_MINITEMS", "affected_site_ids 至少 1 项")',
      '        if False:\n'
-     '            err("/affected_site_ids", "E_MINITEMS", "affected_site_ids 至少 1 项")', True),
+     '            err("/affected_site_ids", "E_MINITEMS", "affected_site_ids 至少 1 项")'),
     ("M10", "pkg/schema.py",
      '    if name == "change_type":\n        return {"type": "string", "enum": E.CHANGE_TYPE_VALUES}',
-     '    if name == "change_type":\n        return {"type": "string", "enum": E.CHANGE_TYPE_VALUES[:-1]}', True),
+     '    if name == "change_type":\n        return {"type": "string", "enum": E.CHANGE_TYPE_VALUES[:-1]}'),
     ("M11", "pkg/engine.py",
      '    ("linked_review_no", "关联复盘编号", "string|null", "REV-YYYY-NNN 或 null", r"^REV-\\d{4}-\\d{3}$"),',
-     '    # 变异：删掉 linked_review_no 字段，只剩 13 个', True),
+     '    # 变异：删掉 linked_review_no 字段，只剩 13 个'),
     ("M12", "pkg/validator.py",
      '    if pr in ("P1", "P2") and doc.get("linked_review_no") in (None, ""):',
-     '    if False and pr in ("P1", "P2") and doc.get("linked_review_no") in (None, ""):', True),
+     '    if False and pr in ("P1", "P2") and doc.get("linked_review_no") in (None, ""):'),
 ]
 
 
@@ -74,9 +74,9 @@ def _sh(root):
     return out
 
 
-def _run(root, regen):
+def _run(root):
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
-    if regen:
+    if True:  # 全部变异都改口径代码，产物由 engine 派生，必须先重跑 gen
         subprocess.run([sys.executable, os.path.join("tools", "gen.py")], cwd=root, env=env,
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     r = subprocess.run([sys.executable, os.path.join("tools", "verify.py")], cwd=root, env=env,
@@ -93,7 +93,7 @@ def main():
     base = os.path.join(tmp, "base")
     shutil.copytree(root, base, ignore=shutil.ignore_patterns(
         "__pycache__", "*.zip", "report", ".pytest_cache", ".git"))
-    rc, fails, tail = _run(base, False)
+    rc, fails, tail = _run(base)
     ok = rc == 0
     print("[%s] 原件必须全绿：%s" % ("OK" if ok else "FAIL", tail))
     if not ok:
@@ -101,7 +101,7 @@ def main():
         return 1
 
     caught = missed = invalid = 0
-    for mid, rel, old, new, regen in MUTATIONS:
+    for mid, rel, old, new in MUTATIONS:
         d = tempfile.mkdtemp(prefix="mut1_")
         cand = os.path.join(d, "c")
         shutil.copytree(root, cand, ignore=shutil.ignore_patterns(
@@ -117,7 +117,7 @@ def main():
             print("[INVALID] %s 写入后内容未变：%s" % (mid, rel))
             invalid += 1
             continue
-        rc2, fails2, tail2 = _run(cand, regen)
+        rc2, fails2, tail2 = _run(cand)
         if rc2 != 0 and fails2:
             print("[CAUGHT] %s -> 测试正确地变红了：%s" % (mid, fails2[0][:130]))
             caught += 1

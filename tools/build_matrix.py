@@ -40,14 +40,21 @@ def main():
           "## 三、按 AC 分组的缺陷注入清单（%d 处）" % len(INJ.INJECTIONS), "",
           "任一未被抓到即视为该组判据失效，与交付件缺陷同等严重。", "",
           "| 编号 | 注入内容 | 目标文件 |", "|---|---|---|"]
-    for iid, desc, rel, how, arg in INJ.INJECTIONS:
-        L.append("| %s | %s | `%s` |" % (iid, desc, rel))
+    for iid, rel, old, new in INJ.INJECTIONS:
+        if old == "" and new == "__DEL__":
+            what = "删除文件"
+        elif old == "" and new.startswith("__TRUNC__:"):
+            what = "截断到 %s 字节（空壳）" % new.split(":")[1]
+        else:
+            what = "把 `%s` 改成 `%s`" % (old.replace("\n", "⏎")[:34], new.replace("\n", "⏎")[:34])
+        L.append("| %s | %s | `%s` |" % (iid, what, rel))
     L += ["", "## 四、口径变异清单（%d 处）" % len(__import__("mutate").MUTATIONS), "",
           "变异改的是**口径代码**（pkg/*.py），改完先重跑 `tools/gen.py` 让产物跟上再断言；"
           "注入改的是**已生成的交付物**，改完绝不能 regen（否则注入被覆盖）。两者分工不可互换。", "",
-          "| 编号 | 目标文件 |", "|---|---|"]
-    for mid, rel, old, new, regen in __import__("mutate").MUTATIONS:
-        L.append("| %s | `%s` |" % (mid, rel))
+          "| 编号 | 目标文件 | 改法 |", "|---|---|---|"]
+    for mid, rel, old, new in __import__("mutate").MUTATIONS:
+        L.append("| %s | `%s` | `%s` → `%s` |" % (mid, rel,
+                 old.replace("\n", "⏎")[:40], new.replace("\n", "⏎")[:40]))
     L += ["", "## 五、阈值与处置", "",
           "- 通过线：verify 100% PASS 且 0 SKIP；mutate CAUGHT 全部、MISSED 0、INVALID 0；"
           "inject 抓全部、未抓 0、注入失效 0；PII hits=0。",

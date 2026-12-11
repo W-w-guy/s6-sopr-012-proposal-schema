@@ -86,37 +86,37 @@
 
 | 编号 | 注入内容 | 目标文件 |
 |---|---|---|
-| I01 | 删除 JSON Schema 文件 | `proposal.schema.json` |
-| I02 | 删除 Markdown 填写模板 | `template_proposal.md` |
-| I03 | 删除 docs/field_mapping.md 字段对照表 | `docs/field_mapping.md` |
-| I04 | 删除一个虚构示例（减到 2 个） | `examples/02_change_sla.json` |
-| I05 | 删除一个错误样例（减到 4 个） | `examples/invalid/03_bad_pattern.json` |
-| I06 | 把模板截成 200 字节（名字在但打不开） | `template_proposal.md` |
-| I07 | Schema 的 change_type 枚举少一个值（8→7） | `proposal.schema.json` |
-| I08 | 模板里把一个字段名改掉（proposal_no→proposal_num） | `template_proposal.md` |
-| I09 | 把错误样例 04 的 title 改成合法值（样例不再报错） | `examples/invalid/04_title_too_short.json` |
-| I10 | 校验器里去掉 title 上界（61 字也放行） | `pkg/validator.py` |
-| I11 | 让 validate_proposal.py 恒返回 0（CLI 失明，函数仍然对） | `validate_proposal.py` |
-| I12 | 让 jsonschema 路径恒返回空错误（第二条路径失明） | `pkg/checks.py` |
+| I01 | 删除文件 | `proposal.schema.json` |
+| I02 | 删除文件 | `template_proposal.md` |
+| I03 | 删除文件 | `docs/field_mapping.md` |
+| I04 | 删除文件 | `examples/02_change_sla.json` |
+| I05 | 删除文件 | `examples/invalid/03_bad_pattern.json` |
+| I06 | 截断到 200 字节（空壳） | `template_proposal.md` |
+| I07 | 把 `"change_form_field",⏎        "othe` 改成 `"other"` | `proposal.schema.json` |
+| I08 | 把 ``proposal_no` — 提案编号` 改成 ``proposal_num` — 提案编号` | `template_proposal.md` |
+| I09 | 把 `"title": "太短了"` 改成 `"title": "这是一个长度完全合法的标题文本"` | `examples/invalid/04_title_too_short.json` |
+| I10 | 把 `E.TITLE_MIN <= len(ti) <= E.TITLE_` 改成 `E.TITLE_MIN <= len(ti)` | `pkg/validator.py` |
+| I11 | 把 `    worst, report = 0, {}` 改成 `    return 0  # 注入：CLI 恒成功` | `validate_proposal.py` |
+| I12 | 把 `    v = jsonschema.Draft202012Vali` 改成 `    return []  # 注入：第二条路径恒报通过` | `pkg/checks.py` |
 
 ## 四、口径变异清单（12 处）
 
 变异改的是**口径代码**（pkg/*.py），改完先重跑 `tools/gen.py` 让产物跟上再断言；注入改的是**已生成的交付物**，改完绝不能 regen（否则注入被覆盖）。两者分工不可互换。
 
-| 编号 | 目标文件 |
-|---|---|
-| M01 | `pkg/validator.py` |
-| M02 | `pkg/engine.py` |
-| M03 | `pkg/engine.py` |
-| M04 | `pkg/engine.py` |
-| M05 | `pkg/engine.py` |
-| M06 | `pkg/engine.py` |
-| M07 | `pkg/validator.py` |
-| M08 | `pkg/engine.py` |
-| M09 | `pkg/validator.py` |
-| M10 | `pkg/schema.py` |
-| M11 | `pkg/engine.py` |
-| M12 | `pkg/validator.py` |
+| 编号 | 目标文件 | 改法 |
+|---|---|---|
+| M01 | `pkg/validator.py` | `def validate(doc):⏎    errs = []` → `def validate(doc):⏎    return []  # 变异：恒` |
+| M02 | `pkg/engine.py` | `    ("other", "其他（需说明）", "必须给出 descripti` → `    # 变异：删掉 other，只剩 7 个值` |
+| M03 | `pkg/engine.py` | `           "criteria": ["仅涉及表述、表单提示或界面细节` → `           "criteria": ["触及合规、数据安全或对外承诺（` |
+| M04 | `pkg/engine.py` | `TITLE_MIN, TITLE_MAX = 10, 60` → `TITLE_MIN, TITLE_MAX = 0, 60` |
+| M05 | `pkg/engine.py` | `           "sla_hours": 24, "need_linked` → `           "sla_hours": 24, "need_linked` |
+| M06 | `pkg/engine.py` | `TEXT_MIN = 10` → `TEXT_MIN = 0` |
+| M07 | `pkg/validator.py` | `            if ct == "add_step":⏎       ` → `            if ct == "add_step":⏎       ` |
+| M08 | `pkg/engine.py` | `           "sla_hours": 168, "need_linke` → `           "sla_hours": 12, "need_linked` |
+| M09 | `pkg/validator.py` | `        if len(sites) < 1:⏎            e` → `        if False:⏎            err("/affe` |
+| M10 | `pkg/schema.py` | `    if name == "change_type":⏎        re` → `    if name == "change_type":⏎        re` |
+| M11 | `pkg/engine.py` | `    ("linked_review_no", "关联复盘编号", "stri` → `    # 变异：删掉 linked_review_no 字段，只剩 13 个` |
+| M12 | `pkg/validator.py` | `    if pr in ("P1", "P2") and doc.get("l` → `    if False and pr in ("P1", "P2") and ` |
 
 ## 五、阈值与处置
 

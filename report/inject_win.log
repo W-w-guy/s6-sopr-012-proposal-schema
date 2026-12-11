@@ -1,16 +1,16 @@
 # inject @ win (rc=0)
 [OK] 原件必须全绿：SUMMARY 51/51 PASS
-[CAUGHT] I01 删除 JSON Schema 文件 -> 测试正确地变红了：[FAIL] [交付物] JSON Schema 文件（proposal.schema.json） 存在=False 字节=0（阈值 2000）
-[CAUGHT] I02 删除 Markdown 填写模板 -> 测试正确地变红了：[FAIL] [交付物] Markdown 填写模板（template_proposal.md） 存在=False 字节=0（阈值 1500）
-[CAUGHT] I03 删除 docs/field_mapping.md 字段对照表 -> 测试正确地变红了：[FAIL] [交付物] 字段对照表（docs/field_mapping.md） 存在=False 字节=0（阈值 1500）
-[CAUGHT] I04 删除一个虚构示例（减到 2 个） -> 测试正确地变红了：[FAIL] [交付物] 3 个虚构示例 JSON 齐全（逐名点名） 实测 ['01_add_step.json', '03_change_owner_role.json'] ｜ 期望 ['01_add_step.json', '02_ch
-[CAUGHT] I05 删除一个错误样例（减到 4 个） -> 测试正确地变红了：[FAIL] [交付物] 5 个错误样例齐全（逐名点名） 实测 4 个 ['01_missing_field.json', '02_bad_enum.json', '04_title_too_short.json', '05_type_mi
-[CAUGHT] I06 把模板截成 200 字节（名字在但打不开） -> 测试正确地变红了：[FAIL] [交付物] Markdown 填写模板（template_proposal.md） 存在=True 字节=200（阈值 1500）
-[CAUGHT] I07 Schema 的 change_type 枚举少一个值（8→7） -> 测试正确地变红了：[FAIL] [AC2] change_type 在 JSON Schema enum 里正好 8 个值且与 engine 集合相等 Schema enum 7 个 ['add_step', 'remove_step', 'modify_s
-[CAUGHT] I08 模板里把一个字段名改掉（proposal_no→proposal_num） -> 测试正确地变红了：[FAIL] [AC3] 模板与 Schema 字段双向包含（各有、各无遗漏） 模板缺 无 ｜ Schema 多 ['proposal_no'] ｜ 双向共 13 个字段
-[CAUGHT] I09 把错误样例 04 的 title 改成合法值（样例不再报错） -> 测试正确地变红了：[FAIL] [AC1] 错误样例 04_title_too_short.json 报出 /title E_LEN（逐样例点名，且只坏一处） 实测 0 处错误 [] ｜ 期望恰 1 处 /title/E_LEN
-[CAUGHT] I10 校验器里去掉 title 上界（61 字也放行） -> 测试正确地变红了：[FAIL] [AC1] 口径边界反证：title 61 字（超上限） 必须报 /title E_LEN（只有这条规则能拦住） 实测 0 处错误 []
-[CAUGHT] I11 让 validate_proposal.py 恒返回 0（CLI 失明，函数仍然对） -> 测试正确地变红了：[FAIL] [AC1] 脚本实跑：3 个示例逐个退出码 0（脚本这一层，不是只测函数） 退出码=0 ｜ [PASS] 行数=0 ｜ 摘要=
-[CAUGHT] I12 让 jsonschema 路径恒返回空错误（第二条路径失明） -> 测试正确地变红了：[FAIL] [AC1] 反证-删掉必填字段后两条路径都必须变红（不是恒通过） 校验器报 1 处 ｜ jsonschema 报 0 处（两边都须 ≥1）
+[CAUGHT] I01 proposal.schema.json -> 测试正确地变红了：[FAIL] [交付物] JSON Schema 文件（proposal.schema.json） 存在=False 字节=0（阈值 2000）
+[CAUGHT] I02 template_proposal.md -> 测试正确地变红了：[FAIL] [交付物] Markdown 填写模板（template_proposal.md） 存在=False 字节=0（阈值 1500）
+[CAUGHT] I03 docs/field_mapping.md -> 测试正确地变红了：[FAIL] [交付物] 字段对照表（docs/field_mapping.md） 存在=False 字节=0（阈值 1500）
+[CAUGHT] I04 examples/02_change_sla.json -> 测试正确地变红了：[FAIL] [交付物] 3 个虚构示例 JSON 齐全（逐名点名） 实测 ['01_add_step.json', '03_change_owner_role.json'] ｜ 期望 ['01_add_step.jso
+[CAUGHT] I05 examples/invalid/03_bad_pattern.json -> 测试正确地变红了：[FAIL] [交付物] 5 个错误样例齐全（逐名点名） 实测 4 个 ['01_missing_field.json', '02_bad_enum.json', '04_title_too_short.json', '
+[CAUGHT] I06 template_proposal.md -> 测试正确地变红了：[FAIL] [交付物] Markdown 填写模板（template_proposal.md） 存在=True 字节=200（阈值 1500）
+[CAUGHT] I07 proposal.schema.json -> 测试正确地变红了：[FAIL] [AC2] change_type 在 JSON Schema enum 里正好 8 个值且与 engine 集合相等 Schema enum 7 个 ['add_step', 'remove_step',
+[CAUGHT] I08 template_proposal.md -> 测试正确地变红了：[FAIL] [AC3] 模板与 Schema 字段双向包含（各有、各无遗漏） 模板缺 无 ｜ Schema 多 ['proposal_no'] ｜ 双向共 13 个字段
+[CAUGHT] I09 examples/invalid/04_title_too_short.json -> 测试正确地变红了：[FAIL] [AC1] 错误样例 04_title_too_short.json 报出 /title E_LEN（逐样例点名，且只坏一处） 实测 0 处错误 [] ｜ 期望恰 1 处 /title/E_LEN
+[CAUGHT] I10 pkg/validator.py -> 测试正确地变红了：[FAIL] [AC1] 口径边界反证：title 61 字（超上限） 必须报 /title E_LEN（只有这条规则能拦住） 实测 0 处错误 []
+[CAUGHT] I11 validate_proposal.py -> 测试正确地变红了：[FAIL] [AC1] 脚本实跑：3 个示例逐个退出码 0（脚本这一层，不是只测函数） 退出码=0 ｜ [PASS] 行数=0 ｜ 摘要=
+[CAUGHT] I12 pkg/checks.py -> 测试正确地变红了：[FAIL] [AC1] 反证-删掉必填字段后两条路径都必须变红（不是恒通过） 校验器报 1 处 ｜ jsonschema 报 0 处（两边都须 ≥1）
 [OK] 交付树只读校验（注入全程不得改动交付树）差异=0 []
-INJECT SUMMARY  抓到 12/12，未抓 0，注入失效 0
+INJECT SUMMARY  抓到 12/12，未抓 0，失效 0
