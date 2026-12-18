@@ -1,10 +1,10 @@
 ------------------------------------------------------------------------------
 【交付物存在性】工单【交付物】6 项逐项点名（空壳也要判红）
 ------------------------------------------------------------------------------
-[PASS] [交付物] JSON Schema 文件（proposal.schema.json） 存在=True 字节=11300（阈值 2000）
-[PASS] [交付物] Markdown 填写模板（template_proposal.md） 存在=True 字节=5766（阈值 1500）
+[PASS] [交付物] JSON Schema 文件（proposal.schema.json） 存在=True 字节=13536（阈值 2000）
+[PASS] [交付物] Markdown 填写模板（template_proposal.md） 存在=True 字节=6408（阈值 1500）
 [PASS] [交付物] 校验脚本 validate_proposal.py（validate_proposal.py） 存在=True 字节=3259（阈值 1000）
-[PASS] [交付物] 字段对照表（docs/field_mapping.md） 存在=True 字节=2787（阈值 1500）
+[PASS] [交付物] 字段对照表（docs/field_mapping.md） 存在=True 字节=4209（阈值 1500）
 [PASS] [交付物] 3 个虚构示例 JSON 齐全（逐名点名） 实测 ['01_add_step.json', '02_change_sla.json', '03_change_owner_role.json'] ｜ 期望 ['01_add_step.json', '02_change_sla.json', '03_change_owner_role.json']
 [PASS] [交付物] 5 个错误样例齐全（逐名点名） 实测 5 个 ['01_missing_field.json', '02_bad_enum.json', '03_bad_pattern.json', '04_title_too_short.json', '05_type_mismatch.json'] ｜ 期望 5 个 ['01_missing_field.json', '02_bad_enum.json', '03_bad_pattern.json', '04_title_too_short.json', '05_type_mismatch.json']
 
@@ -65,4 +65,34 @@
 [PASS] [AC3] 已如实声明表达力边界：before==after 只被校验器拦、Schema 表达不了 校验器报 1 处 E_CROSS ｜ Schema 报 0 处（须为 0，证明边界真实存在）
 [PASS] [AC3] 该边界已写进字段对照表（不是只在代码里） 对照表含「表达力边界」小节=True ｜ 提到 modify_step=True
 
-SUMMARY 51/51 PASS
+------------------------------------------------------------------------------
+【范围】change_detail 逐步骤写变更前与变更后：Schema 与校验器同表（8 种 change_type 逐个）
+------------------------------------------------------------------------------
+[PASS] [范围] Schema 的 change_item.required 含 step_no / before / after 三个键 实测 required=['step_no', 'before', 'after']
+[PASS] [范围] Schema 的 $defs 定义了 nonempty_value（string minLength 1 / object minProperties 1）与 empty_value（enum [null, ""]） $defs 键=['base_version_no', 'change_item', 'empty_value', 'evidence_item', 'expected_impact', 'linked_review_no', 'nonempty_value', 'proposal_no'] ｜ 含 minProperties=True
+[PASS] [范围] change_type=add_step 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[(None, {'text': '新步骤'})]
+[PASS] [范围] change_type=remove_step 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[({'text': '旧步骤'}, None)]
+[PASS] [范围] change_type=modify_step 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[({'text': '旧'}, {'text': '新'})]
+[PASS] [范围] change_type=reorder_steps 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[('A,B', 'B,A'), ('C', 'C')]
+[PASS] [范围] change_type=change_sla 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[({'sla_hours': 8}, {'sla_hours': 2})]
+[PASS] [范围] change_type=change_owner_role 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[({'owner_role': 'sales'}, {'owner_role': 'contract_specialist'})]
+[PASS] [范围] change_type=change_form_field 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[({'form_field': '旧字段'}, {'form_field': '新字段'})]
+[PASS] [范围] change_type=other 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[('现状', '改后')]
+[PASS] [范围] 8 种 change_type 的合法形态全部通过（逐对象，不是抽样） 逐类型实测 [('add_step', True, True), ('remove_step', True, True), ('modify_step', True, True), ('reorder_steps', True, True), ('change_sla', True, True), ('change_owner_role', True, True), ('change_form_field', True, True), ('other', True, True)]
+[PASS] [范围] 缺 before / 缺 after / 该非空却为空（共 30 组）两条路径都判拒绝 漏判 无 ｜ 合计 30 组
+[PASS] [范围] 同一份输入上，校验器与 Schema 的通过/拒绝结论逐组一致（不一致=0） 不一致明细 无
+[PASS] [范围] 反证-Schema 的 modify_step 分支确实存在（不是「没有 if/then 就全过」） allOf 里 modify_step 分支数=1
+[PASS] [范围] 反证-8 种 change_type 在 allOf 里逐个都有 if/then 分支（不是只补了一个） 实测分支 ['add_step', 'change_form_field', 'change_owner_role', 'change_sla', 'modify_step', 'other', 'remove_step', 'reorder_steps']
+
+------------------------------------------------------------------------------
+【范围】evidence 的取值为 0 不得被当成缺失（判「键存在且不为 null」）
+------------------------------------------------------------------------------
+[PASS] [范围] evidence 取值为 0（投诉数 0）校验器报 0 处错误（不再误报 E_ITEM_KEY） 校验器错误 []
+[PASS] [范围] evidence 取值为 0（投诉数 0）Schema 也判通过（两条路径一致） jsonschema 错误数=0
+[PASS] [范围] evidence 取值为字符串 "0" 同样通过（value 允许 string 或 number） 校验器错误数=0
+[PASS] [范围] 反向对照-把 value 整个键删掉，两条路径都必须报错（不是「一律放行」） 校验器 [('/evidence/0/value', 'E_ITEM_KEY')] ｜ jsonschema 错误数=1
+[PASS] [范围] value 为 null 两条路径都判拒绝（「不为 null」这一半也真的查了） 校验器 [('/evidence/0/value', 'E_ITEM_KEY')] ｜ jsonschema 错误数=1
+[PASS] [范围] expected_impact 取值为 0（current=0 / target=0）两条路径都通过 校验器错误数=0 ｜ jsonschema 错误数=0
+[PASS] [范围] expected_impact 的 observe_period 为 null 必须判缺失（键在但值为 null） 校验器 [('/expected_impact/observe_period', 'E_ITEM_KEY')]
+
+SUMMARY 73/73 PASS
