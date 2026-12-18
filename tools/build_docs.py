@@ -33,9 +33,7 @@ def acceptance(ver_out):
     for ac in SPEC["acs"]:
         L.append("### AC%d 原文：%s" % (ac["n"], ac["text"]))
         L.append("")
-        L.append("判定方式：见 `docs/field_mapping.md` 的「一致性判据」一节与 "
-                 "`docs/VERIFICATION_MATRIX.md`；每条 AC 都在 `pkg/checks.py` 里实现为独立断言，"
-                 "并对「应该失败」的路径各配一条反证。")
+        L.append("判定方式：%s" % (ac.get("how") or "见 `docs/field_mapping.md` 与 `docs/VERIFICATION_MATRIX.md`"))
         L.append("")
         L.append("复核命令：")
         L.append("")
