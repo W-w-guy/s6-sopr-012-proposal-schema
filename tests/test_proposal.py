@@ -118,3 +118,129 @@ def test_markdown_template_sections_ordered():
     import re
     got = re.findall(r"^### (\d+)\. `([a-z_]+)`", tpl, re.M)
     assert [f for _, f in got] == E.FIELD_NAMES
+
+
+# ============ 本轮返工新增：change_detail 逐步骤写变更前与变更后 + evidence 取值 0 ============
+
+def _base():
+    return json.load(open(os.path.join(ROOT, "examples", "01_add_step.json"), encoding="utf-8"))
+
+
+def _doc(ct, detail):
+    d = _base()
+    d["change_type"] = ct
+    d["change_detail"] = detail
+    return d
+
+
+def _schema_ok(doc):
+    jsonschema = pytest.importorskip("jsonschema")
+    return not list(jsonschema.Draft202012Validator(SCHEMA).iter_errors(doc))
+
+
+def test_schema_change_item_requires_before_and_after():
+    req = SCHEMA["$defs"]["change_item"]["required"]
+    assert req == ["step_no", "before", "after"]
+    assert "nonempty_value" in SCHEMA["$defs"] and "empty_value" in SCHEMA["$defs"]
+
+
+CT_VALID = {
+    "add_step": [{"step_no": "S05", "before": None, "after": {"text": "新步骤"}}],
+    "remove_step": [{"step_no": "S05", "before": {"text": "旧步骤"}, "after": None}],
+    "modify_step": [{"step_no": "S05", "before": {"text": "旧"}, "after": {"text": "新"}}],
+    "reorder_steps": [{"step_no": "S01", "before": "A,B", "after": "B,A"},
+                      {"step_no": "S02", "before": "C", "after": "C"}],
+    "change_sla": [{"step_no": "S02", "before": {"sla_hours": 8}, "after": {"sla_hours": 2}}],
+    "change_owner_role": [{"step_no": "S02", "before": {"owner_role": "sales"},
+                           "after": {"owner_role": "contract_specialist"}}],
+    "change_form_field": [{"step_no": "S02", "before": {"form_field": "旧字段"},
+                           "after": {"form_field": "新字段"}}],
+    "other": [{"step_no": "S01", "before": "现状", "after": "改后",
+               "description": "这是一个超过十个字的说明文字"}],
+}
+
+
+@pytest.mark.parametrize("ct", list(CT_VALID))
+def test_valid_change_detail_passes_both_paths(ct):
+    doc = _doc(ct, CT_VALID[ct])
+    assert V.validate(doc) == []
+    assert _schema_ok(doc)
+
+
+@pytest.mark.parametrize("ct", list(CT_VALID))
+def test_missing_before_key_rejected_by_both_paths(ct):
+    d = _doc(ct, CT_VALID[ct])
+    d["change_detail"] = [dict(it) for it in d["change_detail"]]
+    for it in d["change_detail"]:
+        it.pop("before")
+    assert len(V.validate(d)) >= 1
+    assert not _schema_ok(d)
+
+
+@pytest.mark.parametrize("ct", list(CT_VALID))
+def test_missing_after_key_rejected_by_both_paths(ct):
+    d = _doc(ct, CT_VALID[ct])
+    d["change_detail"] = [dict(it) for it in d["change_detail"]]
+    for it in d["change_detail"]:
+        it.pop("after")
+    assert len(V.validate(d)) >= 1
+    assert not _schema_ok(d)
+
+
+@pytest.mark.parametrize("ct", ["modify_step", "reorder_steps", "change_sla", "change_owner_role",
+                                "change_form_field", "other"])
+def test_empty_before_or_after_rejected_by_both_paths(ct):
+    """除 add_step 的 before、remove_step 的 after 之外，before/after 一律非空。"""
+    base = [dict(it) for it in CT_VALID[ct]]
+    for side in ("before", "after"):
+        items = [dict(it) for it in base]
+        items[0][side] = None
+        d = _doc(ct, items)
+        assert len(V.validate(d)) >= 1, (ct, side)
+        assert not _schema_ok(d), (ct, side)
+
+
+@pytest.mark.parametrize("ct,side", [("add_step", "after"), ("remove_step", "before")])
+def test_add_remove_required_side_must_be_nonempty(ct, side):
+    items = [dict(it) for it in CT_VALID[ct]]
+    items[0][side] = None
+    d = _doc(ct, items)
+    assert len(V.validate(d)) >= 1
+    assert not _schema_ok(d)
+
+
+def test_evidence_value_zero_is_valid_not_missing():
+    """取值 0（投诉数 0）是合法取值：两条路径都通过，不得被报成「缺少 value」。"""
+    d = _base()
+    d["evidence"] = [{"metric": "投诉数", "value": 0, "period": "2026-02", "source": "示例投诉台账"}]
+    assert V.validate(d) == []
+    assert _schema_ok(d)
+
+
+def test_evidence_value_str_zero_is_valid():
+    d = _base()
+    d["evidence"] = [{"metric": "投诉数", "value": "0", "period": "2026-02", "source": "示例投诉台账"}]
+    assert V.validate(d) == []
+    assert _schema_ok(d)
+
+
+def test_evidence_value_missing_or_null_is_rejected():
+    d = _base()
+    d["evidence"] = [{"metric": "投诉数", "period": "2026-02", "source": "示例投诉台账"}]
+    errs = V.validate(d)
+    assert any(p == "/evidence/0/value" and c == "E_ITEM_KEY" for p, c, _ in errs)
+    assert not _schema_ok(d)
+    d2 = _base()
+    d2["evidence"] = [{"metric": "投诉数", "value": None, "period": "2026-02", "source": "示例投诉台账"}]
+    assert any(p == "/evidence/0/value" for p, _, _ in V.validate(d2))
+    assert not _schema_ok(d2)
+
+
+def test_expected_impact_zero_valid_and_null_rejected():
+    d = _base()
+    d["expected_impact"] = {"metric": "投诉数", "current": 0, "target": 0, "observe_period": "4 周"}
+    assert V.validate(d) == [] and _schema_ok(d)
+    d2 = _base()
+    d2["expected_impact"] = {"metric": "投诉数", "current": 1, "target": 0, "observe_period": None}
+    assert any(p == "/expected_impact/observe_period" for p, _, _ in V.validate(d2))
+    assert not _schema_ok(d2)

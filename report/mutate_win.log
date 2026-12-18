@@ -1,5 +1,4 @@
-# mutate @ win (rc=0)
-[OK] 原件必须全绿：SUMMARY 51/51 PASS
+[OK] 原件必须全绿：SUMMARY 73/73 PASS
 [CAUGHT] M01 -> 测试正确地变红了：[FAIL] [AC1] 反证-删掉必填字段后两条路径都必须变红（不是恒通过） 校验器报 0 处 ｜ jsonschema 报 1 处（两边都须 ≥1）
 [CAUGHT] M02 -> 测试正确地变红了：[FAIL] [AC2] change_type 在 engine 里正好 8 个值（逐值点名，不多不少） engine 实测 7 个 ['add_step', 'remove_step', 'modify_step', 'reorder_steps', 'c
 [CAUGHT] M03 -> 测试正确地变红了：[FAIL] [AC2] 三档判定标准互不相同（不能一份文案套三档） 三档判据集合去重后 2 份（须为 3）
@@ -12,5 +11,9 @@
 [CAUGHT] M10 -> 测试正确地变红了：[FAIL] [AC2] change_type 在 JSON Schema enum 里正好 8 个值且与 engine 集合相等 Schema enum 7 个 ['add_step', 'remove_step', 'modify_step', 'reo
 [CAUGHT] M11 -> 测试正确地变红了：[FAIL] [AC1] 路径② 官方 jsonschema 库：3 个示例逐个通过 逐个实测 jsonschema 错误数 {'01_add_step.json': 1, '02_change_sla.json': 1, '03_change_owner_r
 [CAUGHT] M12 -> 测试正确地变红了：[FAIL] [AC1] 口径边界反证：P1 但 linked_review_no 为 null 必须报 /linked_review_no E_CROSS（只有这条规则能拦住） 实测 0 处错误 []
+[CAUGHT] M13 -> 测试正确地变红了：[FAIL] [范围] 缺 before / 缺 after / 该非空却为空（共 30 组）两条路径都判拒绝 漏判 [('modify_step', [{'step_no': 'S05', 'before': None, 'after': {'text': 
+[CAUGHT] M14 -> 测试正确地变红了：[FAIL] [范围] 缺 before / 缺 after / 该非空却为空（共 30 组）两条路径都判拒绝 漏判 [('reorder_steps', [{'step_no': 'S01', 'before': 'A,B', 'after': None},
+[CAUGHT] M15 -> 测试正确地变红了：[FAIL] [范围] evidence 取值为 0（投诉数 0）校验器报 0 处错误（不再误报 E_ITEM_KEY） 校验器错误 [('/evidence/0/value', 'E_ITEM_KEY')]
+[CAUGHT] M16 -> 测试正确地变红了：[FAIL] [范围] Schema 的 change_item.required 含 step_no / before / after 三个键 实测 required=['step_no']
 [OK] 交付树只读校验（变异全程不得改动交付树）差异=0 []
-MUTATION SUMMARY  CAUGHT 12 / MISSED 0 / INVALID 0（共 12 条）
+MUTATION SUMMARY  CAUGHT 16 / MISSED 0 / INVALID 0（共 16 条）

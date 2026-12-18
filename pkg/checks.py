@@ -408,3 +408,181 @@ def main():
             "表达力边界" in mapping and "modify_step" in mapping,
             "对照表含「表达力边界」小节=%s ｜ 提到 modify_step=%s"
             % ("表达力边界" in mapping, "modify_step" in mapping))
+
+    print("")
+    print("-" * 78)
+    print("【范围】change_detail 逐步骤写变更前与变更后：Schema 与校验器同表（8 种 change_type 逐个）")
+    print("-" * 78)
+
+    # 工单【本单范围】原文：change_detail「逐步骤写变更前与变更后」。
+    # 判据：每一步都必须写出 before 与 after 两个键；值能不能为空只由 change_type 决定
+    # （只有 add_step 的 before、remove_step 的 after 允许为空）。
+    # ★ 这一块同时查两条路径（自研校验器 + 官方 jsonschema），每一格的结论必须一致。
+    ci = ((schema or {}).get("$defs") or {}).get("change_item") or {}
+    K.check("[范围] Schema 的 change_item.required 含 step_no / before / after 三个键",
+            ci.get("required") == ["step_no", "before", "after"],
+            "实测 required=%s" % (ci.get("required"),))
+    K.check("[范围] Schema 的 $defs 定义了 nonempty_value（string minLength 1 / object minProperties 1）"
+            "与 empty_value（enum [null, \"\"]）",
+            {"change_item", "empty_value", "nonempty_value"} <= set(((schema or {}).get("$defs") or {}).keys())
+            and ("nonempty_value" in sdoc and "minProperties" in sdoc and "empty_value" in sdoc),
+            "$defs 键=%s ｜ 含 minProperties=%s"
+            % (sorted(((schema or {}).get("$defs") or {}).keys()), "minProperties" in sdoc))
+
+    base1 = _jload("examples/01_add_step.json")
+
+    def _doc(ct, detail):
+        d = json.loads(json.dumps(base1))
+        d["change_type"] = ct
+        d["change_detail"] = detail
+        return d
+
+    # 每个 change_type：一组合法形态（两条路径都必须过）+ 若干组缺 before / 缺 after /
+    # 该非空却为空的形态（两条路径都必须拒）。逐个逐对象，不是抽样。
+    D_OTHER = "这是一个超过十个字的说明文字"
+    CT_CASES = [
+        ("add_step", [{"step_no": "S05", "before": None, "after": {"text": "新步骤"}}],
+         [[{"step_no": "S05", "after": {"text": "新步骤"}}],
+          [{"step_no": "S05", "before": None}],
+          [{"step_no": "S05", "before": None, "after": None}],
+          [{"step_no": "S05", "before": None, "after": {}}]]),
+        ("remove_step", [{"step_no": "S05", "before": {"text": "旧步骤"}, "after": None}],
+         [[{"step_no": "S05", "after": None}],
+          [{"step_no": "S05", "before": {"text": "旧步骤"}}],
+          [{"step_no": "S05", "before": None, "after": None}]]),
+        ("modify_step", [{"step_no": "S05", "before": {"text": "旧"}, "after": {"text": "新"}}],
+         [[{"step_no": "S05", "after": {"text": "新"}}],
+          [{"step_no": "S05", "before": {"text": "旧"}}],
+          [{"step_no": "S05", "before": None, "after": {"text": "新"}}]]),
+        ("reorder_steps", [{"step_no": "S01", "before": "A,B", "after": "B,A"},
+                           {"step_no": "S02", "before": "C", "after": "C"}],
+         [[{"step_no": "S01", "after": "B,A"}, {"step_no": "S02", "before": "C", "after": "C"}],
+          [{"step_no": "S01", "before": "A,B", "after": None}, {"step_no": "S02", "before": "C", "after": "C"}],
+          [{"step_no": "S01", "before": None, "after": "B,A"}, {"step_no": "S02", "before": "C", "after": "C"}]]),
+        ("change_sla", [{"step_no": "S02", "before": {"sla_hours": 8}, "after": {"sla_hours": 2}}],
+         [[{"step_no": "S02", "after": {"sla_hours": 2}}],
+          [{"step_no": "S02", "before": {"sla_hours": 8}}],
+          [{"step_no": "S02", "before": {"text": "8 小时"}, "after": {"sla_hours": 2}}],
+          [{"step_no": "S02", "before": {"sla_hours": 0}, "after": {"sla_hours": 2}}],
+          [{"step_no": "S02", "before": "8 小时", "after": "2 小时"}]]),
+        ("change_owner_role", [{"step_no": "S02", "before": {"owner_role": "sales"},
+                                "after": {"owner_role": "contract_specialist"}}],
+         [[{"step_no": "S02", "after": {"owner_role": "contract_specialist"}}],
+          [{"step_no": "S02", "before": {"owner_role": "sales"}}],
+          [{"step_no": "S02", "before": {"owner_role": ""}, "after": {"owner_role": "cs"}}],
+          [{"step_no": "S02", "before": "sales", "after": "contract_specialist"}]]),
+        ("change_form_field", [{"step_no": "S02", "before": {"form_field": "旧字段"},
+                                "after": {"form_field": "新字段"}}],
+         [[{"step_no": "S02", "after": {"form_field": "新字段"}}],
+          [{"step_no": "S02", "before": {"form_field": "旧字段"}}],
+          [{"step_no": "S02", "before": "旧字段", "after": {"x": 1}}],
+          [{"step_no": "S02", "before": "旧字段", "after": "新字段"}]]),
+        ("other", [{"step_no": "S01", "before": "现状", "after": "改后", "description": D_OTHER}],
+         [[{"step_no": "S01", "before": "现状", "description": D_OTHER}],
+          [{"step_no": "S01", "after": "改后", "description": D_OTHER}],
+          [{"step_no": "S01", "before": None, "after": "改后", "description": D_OTHER}],
+          [{"step_no": "S01", "before": "现状", "after": "", "description": D_OTHER}]]),
+    ]
+
+    ok_valid, bad_missed, agree_bad = [], [], []
+    for ct, good, bads in CT_CASES:
+        gd = _doc(ct, good)
+        v_ok = len(V.validate(gd)) == 0
+        s_lib = _jsonschema_errors(gd, schema) if schema_ok else None
+        s_ok = (s_lib is not None and len(s_lib) == 0)
+        ok_valid.append((ct, v_ok, s_ok))
+        K.check("[范围] change_type=%s 的合法形态（每步都写全 before/after）两条路径都判通过" % ct,
+                v_ok and (s_ok or s_lib is None),
+                "校验器 0 错误=%s ｜ jsonschema 0 错误=%s ｜ before/after=%s"
+                % (v_ok, None if s_lib is None else s_ok,
+                   [(it.get("before"), it.get("after")) for it in good]))
+        for bad in bads:
+            bd = _doc(ct, bad)
+            v_err = V.validate(bd)
+            s_err = _jsonschema_errors(bd, schema) if schema_ok else None
+            v_rej = len(v_err) > 0
+            s_rej = (s_err is not None and len(s_err) > 0)
+            if not v_rej or (s_err is not None and not s_rej):
+                bad_missed.append((ct, bad, [(p, c) for p, c, _ in v_err],
+                                   None if s_err is None else len(s_err)))
+            if s_err is not None and v_rej != s_rej:
+                agree_bad.append((ct, bad, v_rej, s_rej))
+    K.check("[范围] 8 种 change_type 的合法形态全部通过（逐对象，不是抽样）",
+            len(ok_valid) == 8 and all(v and (s or s_lib is None) for _c, v, s in ok_valid),
+            "逐类型实测 %s" % ok_valid)
+    K.check("[范围] 缺 before / 缺 after / 该非空却为空（共 %d 组）两条路径都判拒绝"
+            % sum(len(b) for _c, _g, b in CT_CASES),
+            not bad_missed,
+            "漏判 %s ｜ 合计 %d 组" % (bad_missed[:2] if bad_missed else "无",
+                                  sum(len(b) for _c, _g, b in CT_CASES)))
+    K.check("[范围] 同一份输入上，校验器与 Schema 的通过/拒绝结论逐组一致（不一致=%d）" % len(agree_bad),
+            not agree_bad, "不一致明细 %s" % (agree_bad[:2] if agree_bad else "无"))
+    K.check("[范围] 反证-Schema 的 modify_step 分支确实存在（不是「没有 if/then 就全过」）",
+            any(c.get("if", {}).get("properties", {}).get("change_type", {}).get("const") == "modify_step"
+                for c in (schema or {}).get("allOf") or []),
+            "allOf 里 modify_step 分支数=%d"
+            % sum(1 for c in (schema or {}).get("allOf") or []
+                  if c.get("if", {}).get("properties", {}).get("change_type", {}).get("const") == "modify_step"))
+    K.check("[范围] 反证-8 种 change_type 在 allOf 里逐个都有 if/then 分支（不是只补了一个）",
+            sorted(c["if"]["properties"]["change_type"]["const"]
+                   for c in (schema or {}).get("allOf") or [] if "const" in
+                   (c.get("if", {}).get("properties", {}).get("change_type") or {})) == sorted(WANT_CHANGE_TYPES),
+            "实测分支 %s"
+            % sorted(c["if"]["properties"]["change_type"]["const"]
+                     for c in (schema or {}).get("allOf") or [] if "const" in
+                     (c.get("if", {}).get("properties", {}).get("change_type") or {})))
+
+    print("")
+    print("-" * 78)
+    print("【范围】evidence 的取值为 0 不得被当成缺失（判「键存在且不为 null」）")
+    print("-" * 78)
+
+    d0 = json.loads(json.dumps(base1))
+    d0["evidence"] = [{"metric": "投诉数", "value": 0, "period": "2026-02", "source": "示例投诉台账"}]
+    v0 = V.validate(d0)
+    s0 = _jsonschema_errors(d0, schema) if schema_ok else None
+    K.check("[范围] evidence 取值为 0（投诉数 0）校验器报 0 处错误（不再误报 E_ITEM_KEY）",
+            len(v0) == 0, "校验器错误 %s" % [(p, c) for p, c, _ in v0])
+    K.check("[范围] evidence 取值为 0（投诉数 0）Schema 也判通过（两条路径一致）",
+            s0 is not None and len(s0) == 0,
+            "jsonschema 错误数=%s" % (None if s0 is None else len(s0)))
+
+    d0s = json.loads(json.dumps(base1))
+    d0s["evidence"] = [{"metric": "投诉数", "value": "0", "period": "2026-02", "source": "示例投诉台账"}]
+    K.check("[范围] evidence 取值为字符串 \"0\" 同样通过（value 允许 string 或 number）",
+            V.validate(d0s) == [] and (s0 is None or len(_jsonschema_errors(d0s, schema)) == 0),
+            "校验器错误数=%d" % len(V.validate(d0s)))
+
+    dmiss = json.loads(json.dumps(base1))
+    dmiss["evidence"] = [{"metric": "投诉数", "period": "2026-02", "source": "示例投诉台账"}]
+    dm_err = V.validate(dmiss)
+    dm_s = _jsonschema_errors(dmiss, schema) if schema_ok else None
+    K.check("[范围] 反向对照-把 value 整个键删掉，两条路径都必须报错（不是「一律放行」）",
+            any(p == "/evidence/0/value" and c == "E_ITEM_KEY" for p, c, _ in dm_err)
+            and (dm_s is None or len(dm_s) >= 1),
+            "校验器 %s ｜ jsonschema 错误数=%s"
+            % ([(p, c) for p, c, _ in dm_err], None if dm_s is None else len(dm_s)))
+
+    dnull = json.loads(json.dumps(base1))
+    dnull["evidence"] = [{"metric": "投诉数", "value": None, "period": "2026-02", "source": "示例投诉台账"}]
+    dn_err = V.validate(dnull)
+    dn_s = _jsonschema_errors(dnull, schema) if schema_ok else None
+    K.check("[范围] value 为 null 两条路径都判拒绝（「不为 null」这一半也真的查了）",
+            any(p == "/evidence/0/value" for p, _c, _m in dn_err)
+            and (dn_s is None or len(dn_s) >= 1),
+            "校验器 %s ｜ jsonschema 错误数=%s"
+            % ([(p, c) for p, c, _ in dn_err], None if dn_s is None else len(dn_s)))
+
+    d0imp = json.loads(json.dumps(base1))
+    d0imp["expected_impact"] = {"metric": "投诉数", "current": 0, "target": 0, "observe_period": "4 周"}
+    K.check("[范围] expected_impact 取值为 0（current=0 / target=0）两条路径都通过",
+            V.validate(d0imp) == [] and (s0 is None or len(_jsonschema_errors(d0imp, schema)) == 0),
+            "校验器错误数=%d ｜ jsonschema 错误数=%s"
+            % (len(V.validate(d0imp)),
+               None if s0 is None else len(_jsonschema_errors(d0imp, schema))))
+    dimp = json.loads(json.dumps(base1))
+    dimp["expected_impact"] = {"metric": "投诉数", "current": 1, "target": 0, "observe_period": None}
+    di_err = V.validate(dimp)
+    K.check("[范围] expected_impact 的 observe_period 为 null 必须判缺失（键在但值为 null）",
+            any(p == "/expected_impact/observe_period" and c == "E_ITEM_KEY" for p, c, _ in di_err),
+            "校验器 %s" % [(p, c) for p, c, _ in di_err])

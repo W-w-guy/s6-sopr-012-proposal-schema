@@ -3,7 +3,7 @@
 本文件由 `tools/build_docs.py` 从 `python tools/verify.py` 的**真实输出**生成，每条 AC 的四行证据都是逐字摘取，不是手写。
 
 ```
-SUMMARY 51/51 PASS
+SUMMARY 73/73 PASS
 ```
 
 ## 逐条证据

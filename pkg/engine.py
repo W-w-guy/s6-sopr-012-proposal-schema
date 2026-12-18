@@ -1,15 +1,18 @@
 # -*- coding: utf-8 -*-
 """SOP 改进提案 —— 单一事实来源（口径常量 + 字段清单 + Schema 生成）。"""
 
+# ★ 规则列（第三项）就是「逐步骤写变更前与变更后」的统一口径：
+#   每一步都必须写出 before 与 after；只有类型本身决定为空的两处允许为空
+#   （add_step 的 before、remove_step 的 after）。Schema 与 validator 都按这张表实现。
 CHANGE_TYPES = [
     ("add_step", "增加一个步骤", "change_detail 每项 before 必须为空、after 必须非空"),
     ("remove_step", "删除一个步骤", "change_detail 每项 before 必须非空、after 必须为空"),
     ("modify_step", "修改步骤内容", "before 与 after 都必须非空且不相同"),
-    ("reorder_steps", "调整步骤顺序", "change_detail 至少 2 项"),
-    ("change_sla", "调整时限（SLA）", "before 与 after 都必须给出 sla_hours"),
-    ("change_owner_role", "更换负责角色", "before 与 after 都必须给出 owner_role"),
-    ("change_form_field", "调整表单字段", "after 必须给出 form_field"),
-    ("other", "其他（需说明）", "必须给出 description，长度 >= 10 字"),
+    ("reorder_steps", "调整步骤顺序", "change_detail 至少 2 项；每项 before 与 after 都必须非空（调整前与调整后的顺序）"),
+    ("change_sla", "调整时限（SLA）", "before 与 after 都必须非空且给出 sla_hours"),
+    ("change_owner_role", "更换负责角色", "before 与 after 都必须非空且给出 owner_role"),
+    ("change_form_field", "调整表单字段", "before 与 after 都必须非空；after 必须给出 form_field"),
+    ("other", "其他（需说明）", "before 与 after 都必须非空；必须给出 description，长度 >= 10 字"),
 ]
 CHANGE_TYPE_VALUES = [c[0] for c in CHANGE_TYPES]
 

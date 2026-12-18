@@ -9,10 +9,10 @@
 
 | 状态 | 断言 |
 |---|---|
-| PASS | JSON Schema 文件（proposal.schema.json） 存在=True 字节=11300（阈值 2000） |
-| PASS | Markdown 填写模板（template_proposal.md） 存在=True 字节=5766（阈值 1500） |
+| PASS | JSON Schema 文件（proposal.schema.json） 存在=True 字节=13536（阈值 2000） |
+| PASS | Markdown 填写模板（template_proposal.md） 存在=True 字节=6408（阈值 1500） |
 | PASS | 校验脚本 validate_proposal.py（validate_proposal.py） 存在=True 字节=3259（阈值 1000） |
-| PASS | 字段对照表（docs/field_mapping.md） 存在=True 字节=2787（阈值 1500） |
+| PASS | 字段对照表（docs/field_mapping.md） 存在=True 字节=4209（阈值 1500） |
 | PASS | 3 个虚构示例 JSON 齐全（逐名点名） 实测 ['01_add_step.json', '02_change_sla.json', '03_change_owner_role.json'] ｜ 期望 ['01_add |
 | PASS | 5 个错误样例齐全（逐名点名） 实测 5 个 ['01_missing_field.json', '02_bad_enum.json', '03_bad_pattern.json', '04_title_too_shor |
 
@@ -76,6 +76,33 @@
 | PASS | 已如实声明表达力边界：before==after 只被校验器拦、Schema 表达不了 校验器报 1 处 E_CROSS ｜ Schema 报 0 处（须为 0，证明边界真实存在） |
 | PASS | 该边界已写进字段对照表（不是只在代码里） 对照表含「表达力边界」小节=True ｜ 提到 modify_step=True |
 
+### 范围
+
+| 状态 | 断言 |
+|---|---|
+| PASS | Schema 的 change_item.required 含 step_no / before / after 三个键 实测 required=['step_no', 'before', 'after'] |
+| PASS | Schema 的 $defs 定义了 nonempty_value（string minLength 1 / object minProperties 1）与 empty_value（enum [null, ""]） $ |
+| PASS | change_type=add_step 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[(N |
+| PASS | change_type=remove_step 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after= |
+| PASS | change_type=modify_step 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after= |
+| PASS | change_type=reorder_steps 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/afte |
+| PASS | change_type=change_sla 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[ |
+| PASS | change_type=change_owner_role 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/ |
+| PASS | change_type=change_form_field 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/ |
+| PASS | change_type=other 的合法形态（每步都写全 before/after）两条路径都判通过 校验器 0 错误=True ｜ jsonschema 0 错误=True ｜ before/after=[('现状' |
+| PASS | 8 种 change_type 的合法形态全部通过（逐对象，不是抽样） 逐类型实测 [('add_step', True, True), ('remove_step', True, True), ('modify_ste |
+| PASS | 缺 before / 缺 after / 该非空却为空（共 30 组）两条路径都判拒绝 漏判 无 ｜ 合计 30 组 |
+| PASS | 同一份输入上，校验器与 Schema 的通过/拒绝结论逐组一致（不一致=0） 不一致明细 无 |
+| PASS | 反证-Schema 的 modify_step 分支确实存在（不是「没有 if/then 就全过」） allOf 里 modify_step 分支数=1 |
+| PASS | 反证-8 种 change_type 在 allOf 里逐个都有 if/then 分支（不是只补了一个） 实测分支 ['add_step', 'change_form_field', 'change_owner_role |
+| PASS | evidence 取值为 0（投诉数 0）校验器报 0 处错误（不再误报 E_ITEM_KEY） 校验器错误 [] |
+| PASS | evidence 取值为 0（投诉数 0）Schema 也判通过（两条路径一致） jsonschema 错误数=0 |
+| PASS | evidence 取值为字符串 "0" 同样通过（value 允许 string 或 number） 校验器错误数=0 |
+| PASS | 反向对照-把 value 整个键删掉，两条路径都必须报错（不是「一律放行」） 校验器 [('/evidence/0/value', 'E_ITEM_KEY')] ｜ jsonschema 错误数=1 |
+| PASS | value 为 null 两条路径都判拒绝（「不为 null」这一半也真的查了） 校验器 [('/evidence/0/value', 'E_ITEM_KEY')] ｜ jsonschema 错误数=1 |
+| PASS | expected_impact 取值为 0（current=0 / target=0）两条路径都通过 校验器错误数=0 ｜ jsonschema 错误数=0 |
+| PASS | expected_impact 的 observe_period 为 null 必须判缺失（键在但值为 null） 校验器 [('/expected_impact/observe_period', 'E_ITEM_KEY |
+
 ## 二、交付物存在性（工单【交付物】6 项）
 
 见上表 `[交付物]` 行：schema / 模板 / 脚本 / 对照表各带最小字节数阈值，示例与错误样例按**文件名逐个点名**（缺一即红），空壳（截断到 200 字节）也判红。
@@ -99,14 +126,14 @@
 | I11 | 把 `    worst, report = 0, {}` 改成 `    return 0  # 注入：CLI 恒成功` | `validate_proposal.py` |
 | I12 | 把 `    v = jsonschema.Draft202012Vali` 改成 `    return []  # 注入：第二条路径恒报通过` | `pkg/checks.py` |
 
-## 四、口径变异清单（12 处）
+## 四、口径变异清单（16 处）
 
 变异改的是**口径代码**（pkg/*.py），改完先重跑 `tools/gen.py` 让产物跟上再断言；注入改的是**已生成的交付物**，改完绝不能 regen（否则注入被覆盖）。两者分工不可互换。
 
 | 编号 | 目标文件 | 改法 |
 |---|---|---|
 | M01 | `pkg/validator.py` | `def validate(doc):⏎    errs = []` → `def validate(doc):⏎    return []  # 变异：恒` |
-| M02 | `pkg/engine.py` | `    ("other", "其他（需说明）", "必须给出 descripti` → `    # 变异：删掉 other，只剩 7 个值` |
+| M02 | `pkg/engine.py` | `    ("other", "其他（需说明）", "before 与 after` → `    # 变异：删掉 other，只剩 7 个值` |
 | M03 | `pkg/engine.py` | `           "criteria": ["仅涉及表述、表单提示或界面细节` → `           "criteria": ["触及合规、数据安全或对外承诺（` |
 | M04 | `pkg/engine.py` | `TITLE_MIN, TITLE_MAX = 10, 60` → `TITLE_MIN, TITLE_MAX = 0, 60` |
 | M05 | `pkg/engine.py` | `           "sla_hours": 24, "need_linked` → `           "sla_hours": 24, "need_linked` |
@@ -117,6 +144,10 @@
 | M10 | `pkg/schema.py` | `    if name == "change_type":⏎        re` → `    if name == "change_type":⏎        re` |
 | M11 | `pkg/engine.py` | `    ("linked_review_no", "关联复盘编号", "stri` → `    # 变异：删掉 linked_review_no 字段，只剩 13 个` |
 | M12 | `pkg/validator.py` | `    if pr in ("P1", "P2") and doc.get("l` → `    if False and pr in ("P1", "P2") and ` |
+| M13 | `pkg/schema.py` | `    "modify_step": _nonempty_items(NONEM` → `    # 变异：删掉 modify_step 的 then 分支（before` |
+| M14 | `pkg/validator.py` | `            elif ct in ("modify_step", "` → `            elif ct in ("modify_step", "` |
+| M15 | `pkg/validator.py` | `                if not _present(it, k):` → `                if not it.get(k):` |
+| M16 | `pkg/schema.py` | `            "required": ["step_no", "bef` → `            "required": ["step_no"],` |
 
 ## 五、阈值与处置
 

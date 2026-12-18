@@ -15,7 +15,7 @@ def main():
     out = r.stdout or ""
     rows = []
     for i, ln in enumerate(out.splitlines(), 1):
-        m = re.match(r"^\[(PASS|FAIL|SKIP)\] \[(AC\d|交付物)\] (.+)$", ln)
+        m = re.match(r"^\[(PASS|FAIL|SKIP)\] \[(AC\d|交付物|范围)\] (.+)$", ln)
         if not m:
             continue
         detail = re.sub(r"^\S+?\|.*$", "", "")

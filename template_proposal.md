@@ -41,6 +41,7 @@
 
 - 类型：`array`
 - 每项必须含四个子字段：`metric`、`value`、`period`、`source`；至少 1 项
+- `value` 可以是数字或字符串；**取值 0 是合法取值**（例如「投诉数 0」），不会被当成缺失；`metric` / `period` / `source` 必须是非空字符串
 - 示例：`metric/value/period/source`
 
 ### 7. `change_type` — 变更类型（8 选 1）
@@ -50,25 +51,25 @@
   - `add_step` — 增加一个步骤；change_detail 每项 before 必须为空、after 必须非空
   - `remove_step` — 删除一个步骤；change_detail 每项 before 必须非空、after 必须为空
   - `modify_step` — 修改步骤内容；before 与 after 都必须非空且不相同
-  - `reorder_steps` — 调整步骤顺序；change_detail 至少 2 项
-  - `change_sla` — 调整时限（SLA）；before 与 after 都必须给出 sla_hours
-  - `change_owner_role` — 更换负责角色；before 与 after 都必须给出 owner_role
-  - `change_form_field` — 调整表单字段；after 必须给出 form_field
-  - `other` — 其他（需说明）；必须给出 description，长度 >= 10 字
+  - `reorder_steps` — 调整步骤顺序；change_detail 至少 2 项；每项 before 与 after 都必须非空（调整前与调整后的顺序）
+  - `change_sla` — 调整时限（SLA）；before 与 after 都必须非空且给出 sla_hours
+  - `change_owner_role` — 更换负责角色；before 与 after 都必须非空且给出 owner_role
+  - `change_form_field` — 调整表单字段；before 与 after 都必须非空；after 必须给出 form_field
+  - `other` — 其他（需说明）；before 与 after 都必须非空；必须给出 description，长度 >= 10 字
 - 示例：`add_step | remove_step | modify_step | reorder_steps | change_sla | change_owner_role | change_form_field | other`
 
 ### 8. `change_detail` — 逐步骤变更（before/after）
 
 - 类型：`array`
-- 每项必须含 `step_no`；`before` / `after` 按 change_type 的规则填写
+- 每项必须含 `step_no`、`before`（变更前）、`after`（变更后）三个键；值能不能为空只由 change_type 决定（只有 `add_step` 的 `before`、`remove_step` 的 `after` 允许为空）
   - `add_step`：change_detail 每项 before 必须为空、after 必须非空
   - `remove_step`：change_detail 每项 before 必须非空、after 必须为空
   - `modify_step`：before 与 after 都必须非空且不相同
-  - `reorder_steps`：change_detail 至少 2 项
-  - `change_sla`：before 与 after 都必须给出 sla_hours
-  - `change_owner_role`：before 与 after 都必须给出 owner_role
-  - `change_form_field`：after 必须给出 form_field
-  - `other`：必须给出 description，长度 >= 10 字
+  - `reorder_steps`：change_detail 至少 2 项；每项 before 与 after 都必须非空（调整前与调整后的顺序）
+  - `change_sla`：before 与 after 都必须非空且给出 sla_hours
+  - `change_owner_role`：before 与 after 都必须非空且给出 owner_role
+  - `change_form_field`：before 与 after 都必须非空；after 必须给出 form_field
+  - `other`：before 与 after 都必须非空；必须给出 description，长度 >= 10 字
 - 示例：`>=1 项`
 
 ### 9. `expected_impact` — 预期影响

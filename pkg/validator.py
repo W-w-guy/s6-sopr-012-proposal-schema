@@ -20,6 +20,27 @@ CODES = {
 }
 
 
+def _is_num(x):
+    """JSON 数字（bool 在 JSON Schema 里不算 number，这里保持一致）。"""
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _nonempty(x):
+    """before / after 的「非空」判定：非 None、非空字符串、非空对象。"""
+    if x is None:
+        return False
+    if isinstance(x, str):
+        return len(x) > 0
+    if isinstance(x, dict):
+        return len(x) > 0
+    return False
+
+
+def _present(d, k):
+    """键存在且值不为 null —— 取值 0 / "" / False 都算「有值」，不是缺失。"""
+    return k in d and d[k] is not None
+
+
 def validate(doc):
     errs = []
 
@@ -77,15 +98,29 @@ def validate(doc):
             if not isinstance(it, dict):
                 err(base, "E_TYPE", "evidence[%d] 必须是对象" % i)
                 continue
+            # ★ 判「键存在且值不为 null」，不用真值判定：取值 0（如「投诉数 0」）是合法取值，
+            #   用 `if not it.get(k)` 会把它误报成「缺少 value」（与 Schema 的 type [string, number] 冲突）。
             for k in E.EVIDENCE_ITEM_KEYS:
-                if not it.get(k):
+                if not _present(it, k):
                     err(base + "/" + k, "E_ITEM_KEY", "evidence[%d] 缺少 %s" % (i, k))
+                elif k in ("metric", "period", "source") and (
+                        not isinstance(it[k], str) or not it[k].strip()):
+                    err(base + "/" + k, "E_ITEM_KEY", "evidence[%d] 的 %s 必须是非空字符串" % (i, k))
+                elif k == "value" and not (isinstance(it[k], str) or _is_num(it[k])):
+                    err(base + "/" + k, "E_TYPE", "evidence[%d] 的 value 必须是字符串或数字" % i)
 
     imp = doc.get("expected_impact")
     if isinstance(imp, dict):
         for k in E.IMPACT_KEYS:
-            if k not in imp:
+            if not _present(imp, k):
                 err("/expected_impact/" + k, "E_ITEM_KEY", "expected_impact 缺少 %s" % k)
+            elif k in ("metric", "observe_period") and (
+                    not isinstance(imp[k], str) or not imp[k].strip()):
+                err("/expected_impact/" + k, "E_ITEM_KEY",
+                    "expected_impact 的 %s 必须是非空字符串" % k)
+            elif k in ("current", "target") and not (isinstance(imp[k], str) or _is_num(imp[k])):
+                err("/expected_impact/" + k, "E_TYPE",
+                    "expected_impact 的 %s 必须是字符串或数字" % k)
 
     sites = doc.get("affected_site_ids")
     if isinstance(sites, list):
@@ -108,6 +143,12 @@ def validate(doc):
                 continue
             if "step_no" not in it:
                 err(base + "/step_no", "E_ITEM_KEY", "change_detail[%d] 缺少 step_no" % i)
+            # ★ 每一步都必须写出 before 与 after（键必须在）——与 Schema 的
+            #   $defs/change_item.required 对齐；只有 add_step 的 before、remove_step 的 after 可空。
+            for side in ("before", "after"):
+                if side not in it:
+                    err("%s/%s" % (base, side), "E_ITEM_KEY",
+                        "change_detail[%d] 缺少 %s（每一步都要写变更前与变更后）" % (i, side))
             b, a = it.get("before"), it.get("after")
             if ct == "add_step":
                 if b not in (None, ""):
@@ -119,25 +160,31 @@ def validate(doc):
                     err(base + "/before", "E_CROSS", "remove_step 的 before 不能为空")
                 if a not in (None, ""):
                     err(base + "/after", "E_CROSS", "remove_step 的 after 必须为空")
-            elif ct in ("modify_step", "change_sla", "change_owner_role", "change_form_field"):
-                if not b:
+            elif ct in ("modify_step", "reorder_steps", "change_sla", "change_owner_role",
+                        "change_form_field", "other"):
+                if not _nonempty(b):
                     err(base + "/before", "E_CROSS", "%s 的 before 不能为空" % ct)
-                if not a:
+                if not _nonempty(a):
                     err(base + "/after", "E_CROSS", "%s 的 after 不能为空" % ct)
                 if ct == "modify_step" and isinstance(b, dict) and b == a:
                     err(base + "/after", "E_CROSS", "modify_step 的 before 与 after 不能完全相同")
             if ct == "change_sla":
                 for side, obj in (("before", b), ("after", a)):
-                    if isinstance(obj, dict) and not obj.get("sla_hours"):
+                    if not isinstance(obj, dict) or not _is_num(obj.get("sla_hours")) \
+                            or obj.get("sla_hours") <= 0:
                         err("%s/%s/sla_hours" % (base, side), "E_CROSS",
-                            "change_sla 的 %s 必须给出 sla_hours" % side)
+                            "change_sla 的 %s 必须是对象且给出大于 0 的 sla_hours" % side)
             if ct == "change_owner_role":
                 for side, obj in (("before", b), ("after", a)):
-                    if isinstance(obj, dict) and not obj.get("owner_role"):
+                    if not isinstance(obj, dict) or not isinstance(obj.get("owner_role"), str) \
+                            or not obj.get("owner_role").strip():
                         err("%s/%s/owner_role" % (base, side), "E_CROSS",
-                            "change_owner_role 的 %s 必须给出 owner_role" % side)
-            if ct == "change_form_field" and isinstance(a, dict) and not a.get("form_field"):
-                err(base + "/after/form_field", "E_CROSS", "change_form_field 的 after 必须给出 form_field")
+                            "change_owner_role 的 %s 必须是对象且给出非空 owner_role" % side)
+            if ct == "change_form_field" and (
+                    not isinstance(a, dict) or not isinstance(a.get("form_field"), str)
+                    or not a.get("form_field").strip()):
+                err(base + "/after/form_field", "E_CROSS",
+                    "change_form_field 的 after 必须是对象且给出 form_field")
             if ct == "other":
                 if not it.get("description"):
                     err(base + "/description", "E_CROSS", "change_type=other 必须给出 description")

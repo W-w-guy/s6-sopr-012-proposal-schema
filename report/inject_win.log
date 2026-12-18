@@ -1,5 +1,4 @@
-# inject @ win (rc=0)
-[OK] 原件必须全绿：SUMMARY 51/51 PASS
+[OK] 原件必须全绿：SUMMARY 73/73 PASS
 [CAUGHT] I01 proposal.schema.json -> 测试正确地变红了：[FAIL] [交付物] JSON Schema 文件（proposal.schema.json） 存在=False 字节=0（阈值 2000）
 [CAUGHT] I02 template_proposal.md -> 测试正确地变红了：[FAIL] [交付物] Markdown 填写模板（template_proposal.md） 存在=False 字节=0（阈值 1500）
 [CAUGHT] I03 docs/field_mapping.md -> 测试正确地变红了：[FAIL] [交付物] 字段对照表（docs/field_mapping.md） 存在=False 字节=0（阈值 1500）

@@ -20,7 +20,7 @@ MUTATIONS = [
      'def validate(doc):\n    errs = []',
      'def validate(doc):\n    return []  # 变异：恒放行\n    errs = []'),
     ("M02", "pkg/engine.py",
-     '    ("other", "其他（需说明）", "必须给出 description，长度 >= 10 字"),',
+     '    ("other", "其他（需说明）", "before 与 after 都必须非空；必须给出 description，长度 >= 10 字"),',
      '    # 变异：删掉 other，只剩 7 个值'),
     ("M03", "pkg/engine.py",
      '           "criteria": ["仅涉及表述、表单提示或界面细节，不改变结论与责任归属",\n'
@@ -60,6 +60,21 @@ MUTATIONS = [
     ("M12", "pkg/validator.py",
      '    if pr in ("P1", "P2") and doc.get("linked_review_no") in (None, ""):',
      '    if False and pr in ("P1", "P2") and doc.get("linked_review_no") in (None, ""):'),
+    # ---- 本轮返工新增：change_detail 的 before/after 口径 + evidence 取值 0 ----
+    ("M13", "pkg/schema.py",
+     '    "modify_step": _nonempty_items(NONEMPTY, NONEMPTY),',
+     '    # 变异：删掉 modify_step 的 then 分支（before/after 不再受约束）'),
+    ("M14", "pkg/validator.py",
+     '            elif ct in ("modify_step", "reorder_steps", "change_sla", "change_owner_role",\n'
+     '                        "change_form_field", "other"):',
+     '            elif ct in ("modify_step", "change_sla", "change_owner_role",\n'
+     '                        "change_form_field"):'),
+    ("M15", "pkg/validator.py",
+     '                if not _present(it, k):',
+     '                if not it.get(k):'),
+    ("M16", "pkg/schema.py",
+     '            "required": ["step_no", "before", "after"],',
+     '            "required": ["step_no"],'),
 ]
 
 

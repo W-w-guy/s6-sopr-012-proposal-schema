@@ -75,6 +75,24 @@ def readme(n_checks, n_mut, n_inj):
         "| `examples/*.json` | 3 个虚构示例（增加步骤 / 调整 SLA / 更换负责角色） |",
         "| `examples/invalid/*.json` | 5 个错误样例，各只坏一处 |",
         "| `docs/field_mapping.md` | 字段对照表（模板 ↔ Schema ↔ 校验器） |", "",
+        "## change_detail：逐步骤写变更前与变更后（Schema 与校验器同表）", "",
+        "`$defs/change_item` 的 required 是 `step_no` / `before` / `after` 三个键 —— "
+        "每一步都必须写出变更前与变更后；值能否为空**只由 change_type 决定**：", "",
+        "| change_type | before | after | 其它 |", "|---|---|---|---|",
+        "| `add_step` | 必须为空（null 或 \"\"） | 必须非空 | — |",
+        "| `remove_step` | 必须非空 | 必须为空 | — |",
+        "| `modify_step` | 必须非空 | 必须非空 | 两者不得完全相同（仅校验器可判） |",
+        "| `reorder_steps` | 必须非空 | 必须非空 | 至少 2 项 |",
+        "| `change_sla` | 非空对象 | 非空对象 | 两侧都要 `sla_hours` > 0 |",
+        "| `change_owner_role` | 非空对象 | 非空对象 | 两侧都要非空 `owner_role` |",
+        "| `change_form_field` | 必须非空 | 非空对象 | `after.form_field` 必填 |",
+        "| `other` | 必须非空 | 必须非空 | `description` 必填且 >= 10 字 |", "",
+        "「非空」在 draft 2020-12 里能表达（`$defs/nonempty_value` = string minLength 1 或 "
+        "object minProperties 1），所以这些约束**真的写进了 Schema**；"
+        "唯一表达不了的是「before 与 after 不相同」，属表达力边界（见 `docs/field_mapping.md`）。", "",
+        "## evidence：取值 0 不是缺失", "",
+        "校验器判「键存在且值不为 null」（不是真值判定），因此 `value: 0`（如「投诉数 0」）"
+        "两条路径都判通过；`value` 缺失或为 null 两条路径都判拒绝。", "",
         "## 为什么模板与 Schema 一定能对上", "",
         "两者都由 `pkg/engine.py` 的同一份字段清单生成（`tools/gen.py`），"
         "`verify` 再用一条断言做**双向包含**核对；`tools/inject.py` 的 I08 把模板里一个字段名改掉后，"

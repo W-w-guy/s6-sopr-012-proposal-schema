@@ -8,31 +8,47 @@ TITLE = "SOP 改进提案（SOP Improvement Proposal）"
 DESC = ("SOP 改进提案的统一格式，供一线员工、SOP 负责人与复盘会议共用。"
         "由 pkg/engine.py 的字段清单生成，Markdown 模板与字段对照表同源。")
 
-# change_type 的逐值条件约束：写成 if/then，使 Schema 与 validator 口径一致
+# change_type 的逐值条件约束：写成 if/then，使 Schema 与 validator 口径一致。
+# ★ 通口径：change_detail 每一项都必须写出 before 与 after（$defs/change_item 的 required），
+#   只有类型本身决定为空的两处允许为空：add_step 的 before、remove_step 的 after。
+#   「非空」在 draft 2020-12 里可以表达（minLength / minProperties），所以 Schema 里真的写了；
+#   表达不了的只有「before 与 after 不相同」（属表达力边界，见 docs/field_mapping.md）。
+def _nonempty_items(before, after, **extra):
+    """把「每项 before/after 的取值约束」拼成 change_detail 的 then 分支。
+
+    ★ extra 里的 properties 必须与 before/after 合并，不能整键覆盖 ——
+      覆盖会把 before/after 的约束悄悄丢掉（第一版就是这样：other 的
+      properties={"description": ...} 把 before/after 覆盖掉，Schema 于是放行了
+      before=null 的 other 项，与校验器结论不一致）。
+    """
+    props = {"before": before, "after": after}
+    props.update(extra.pop("properties", {}) or {})
+    item = {"properties": props}
+    item.update(extra)
+    return {"properties": {"change_detail": {"items": item}}}
+
+
+NONEMPTY = {"$ref": "#/$defs/nonempty_value"}
+EMPTY = {"$ref": "#/$defs/empty_value"}
+SLA_OBJ = {"type": "object", "required": ["sla_hours"],
+           "properties": {"sla_hours": {"type": ["integer", "number"], "exclusiveMinimum": 0}}}
+OWNER_OBJ = {"type": "object", "required": ["owner_role"],
+             "properties": {"owner_role": {"type": "string", "minLength": 1}}}
+FORM_OBJ = {"type": "object", "required": ["form_field"], "minProperties": 1,
+            "properties": {"form_field": {"type": "string", "minLength": 1}}}
+
 CT_CONDITIONS = {
-    "add_step": {"properties": {"change_detail": {"items": {
-        "properties": {"before": {"enum": [None, ""]},
-                       "after": {"type": ["string", "object"]}},
-        "required": ["after"]}}}},
-    "remove_step": {"properties": {"change_detail": {"items": {
-        "properties": {"before": {"type": ["string", "object"]},
-                       "after": {"enum": [None, ""]}},
-        "required": ["before"]}}}},
-    "change_sla": {"properties": {"change_detail": {"items": {
-        "required": ["before", "after"],
-        "properties": {"before": {"type": "object", "required": ["sla_hours"]},
-                       "after": {"type": "object", "required": ["sla_hours"]}}}}}},
-    "change_owner_role": {"properties": {"change_detail": {"items": {
-        "required": ["before", "after"],
-        "properties": {"before": {"type": "object", "required": ["owner_role"]},
-                       "after": {"type": "object", "required": ["owner_role"]}}}}}},
-    "change_form_field": {"properties": {"change_detail": {"items": {
-        "required": ["after"],
-        "properties": {"after": {"type": "object", "required": ["form_field"]}}}}}},
-    "other": {"properties": {"change_detail": {"items": {
-        "required": ["description"],
-        "properties": {"description": {"type": "string", "minLength": E.TEXT_MIN}}}}}},
-    "reorder_steps": {"properties": {"change_detail": {"minItems": 2}}},
+    "add_step": _nonempty_items(EMPTY, NONEMPTY),
+    "remove_step": _nonempty_items(NONEMPTY, EMPTY),
+    "modify_step": _nonempty_items(NONEMPTY, NONEMPTY),
+    "reorder_steps": {"properties": {"change_detail": {"minItems": 2, "items": {
+        "properties": {"before": NONEMPTY, "after": NONEMPTY}}}}},
+    "change_sla": _nonempty_items(SLA_OBJ, SLA_OBJ),
+    "change_owner_role": _nonempty_items(OWNER_OBJ, OWNER_OBJ),
+    "change_form_field": _nonempty_items(NONEMPTY, FORM_OBJ),
+    "other": _nonempty_items(NONEMPTY, NONEMPTY,
+                             required=["description"],
+                             properties={"description": {"type": "string", "minLength": E.TEXT_MIN}}),
 }
 
 
@@ -86,15 +102,32 @@ def build():
                 "source": {"type": "string", "minLength": 1, "description": "数据来源"},
             },
         },
+        # ★ 每一项都必须写出 step_no / before / after 三个键（required）：
+        #   「逐步骤写变更前与变更后」是工单【本单范围】原文要求；
+        #   值能不能为空由 change_type 的 then 分支决定（只有 add_step 的 before、
+        #   remove_step 的 after 允许为空）。
         "change_item": {
             "type": "object",
-            "required": ["step_no"],
+            "required": ["step_no", "before", "after"],
             "properties": {
                 "step_no": {"type": "string", "minLength": 1, "description": "步骤编号，如 S03"},
-                "before": {"type": ["string", "object", "null"], "description": "变更前"},
-                "after": {"type": ["string", "object", "null"], "description": "变更后"},
+                "before": {"type": ["string", "object", "null"],
+                           "description": "变更前（仅 add_step 允许为空）"},
+                "after": {"type": ["string", "object", "null"],
+                          "description": "变更后（仅 remove_step 允许为空）"},
                 "description": {"type": "string", "description": "change_type=other 时必填"},
             },
+        },
+        # 「非空 / 空」两种取值形态：draft 2020-12 能表达「非空」（minLength / minProperties），
+        # 所以无需要求「不为空」的约束全部写进 Schema，与校验器逐条对齐。
+        "nonempty_value": {
+            "description": "非空取值：非空字符串或至少有一个键的对象",
+            "anyOf": [{"type": "string", "minLength": 1},
+                      {"type": "object", "minProperties": 1}],
+        },
+        "empty_value": {
+            "description": "空取值：null 或空字符串",
+            "enum": [None, ""],
         },
         "expected_impact": {
             "type": "object",

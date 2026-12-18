@@ -57,10 +57,14 @@ def markdown_template():
         elif name == "evidence":
             L.append("- 每项必须含四个子字段：`%s`；至少 1 项"
                      % "`、`".join(E.EVIDENCE_ITEM_KEYS))
+            L.append("- `value` 可以是数字或字符串；**取值 0 是合法取值**（例如「投诉数 0」），"
+                     "不会被当成缺失；`metric` / `period` / `source` 必须是非空字符串")
         elif name == "expected_impact":
             L.append("- 必须含四个子字段：`%s`" % "`、`".join(E.IMPACT_KEYS))
         elif name == "change_detail":
-            L.append("- 每项必须含 `step_no`；`before` / `after` 按 change_type 的规则填写")
+            L.append("- 每项必须含 `step_no`、`before`（变更前）、`after`（变更后）三个键；"
+                     "值能不能为空只由 change_type 决定（只有 `add_step` 的 `before`、"
+                     "`remove_step` 的 `after` 允许为空）")
             for v, label, rule in E.CHANGE_TYPES:
                 L.append("  - `%s`：%s" % (v, rule))
         L.append("- 示例：`%s`" % example)
@@ -111,9 +115,26 @@ def field_mapping():
           "1. 表里字段数 = %d = Markdown 模板小节数 = JSON Schema `required` 数组长度" % len(E.FIELDS),
           "2. 逐字段：模板里出现的字段名必须在 Schema `properties` 里，反之亦然（双向包含）",
           "3. `change_type` 的 8 个取值：模板列 8 个、Schema enum 8 个、engine 常量 8 个，三处集合相等",
-          "", "## 表达力边界（如实说明）", "",
-          "JSON Schema draft 2020-12 无法表达「同一对象内两字段不相等」，因此"
-          "「`modify_step` 的 `before` 与 `after` 不能完全相同」这一条**只在校验器里实现**，"
+          "", "## change_detail 的「变更前 / 变更后」口径（Schema 与校验器同表）", "",
+          "每一步都必须写出 `before` 与 `after` 两个键（`$defs/change_item` 的 required 是"
+          " `step_no` / `before` / `after` 三个）。值是否允许为空**只由 change_type 决定**：", "",
+          "| change_type | before | after | 其它约束 |", "|---|---|---|---|",
+          "| `add_step` | 必须为空（null 或 ""） | 必须非空 | — |",
+          "| `remove_step` | 必须非空 | 必须为空（null 或 ""） | — |",
+          "| `modify_step` | 必须非空 | 必须非空 | 两者不得完全相同（仅校验器可判，见下节） |",
+          "| `reorder_steps` | 必须非空 | 必须非空 | 至少 2 项 |",
+          "| `change_sla` | 必须非空对象 | 必须非空对象 | 两侧都要给出大于 0 的 `sla_hours` |",
+          "| `change_owner_role` | 必须非空对象 | 必须非空对象 | 两侧都要给出非空 `owner_role` |",
+          "| `change_form_field` | 必须非空 | 必须非空对象 | `after.form_field` 必填 |",
+          "| `other` | 必须非空 | 必须非空 | `description` 必填且 >= 10 字 |", "",
+          "「非空」= 非空字符串或至少有一个键的对象（Schema 的 `$defs/nonempty_value`，"
+          "`anyOf` 两项：`string` + `minLength 1`、`object` + `minProperties 1`）；"
+          "「空」= `null` 或 `""`（`$defs/empty_value`）。"
+          "这两种形态在 draft 2020-12 里都能表达，所以 **Schema 里真的写了这些约束**，"
+          "不是只写在文书里。", "",
+          "## 表达力边界（如实说明）", "",
+          "唯一表达不了的是「同一对象内两字段不相等」：draft 2020-12 没有跨字段比较关键字，"
+          "因此「`modify_step` 的 `before` 与 `after` 不能完全相同」这一条**只在校验器里实现**，"
           "Schema 里没有对应约束。这条不是遗漏，是格式表达力边界；"
           "`verify` 有一条断言专门证明该规则在校验器里生效、且 Schema 确实管不到它。", ""]
     return "\n".join(L)
